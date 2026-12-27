@@ -1,0 +1,410 @@
+'use strict';
+/* ===== LOGIC GAME (không đụng tới giao diện) =====
+   Một ngày: 0 Chuẩn bị -> 1 Phục vụ (simulation, tự chạy theo nửa giờ) -> 2 Dọn dẹp -> ngủ. */
+const Game = (() => {
+  const rnd = n => Math.floor(Math.random() * n);
+  const by = (arr, id) => arr.find(x => x.id === id);
+  const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+  const item = id => by(ITEMS, id);
+  const recipe = id => by(RECIPES, id);
+  const room = id => by(ROOMS, id);
+  const weatherInfo = id => by(WEATHER, id) || WEATHER[0];
+
+  const seasonForDay = d => SEASONS[(Math.floor((d - 1) / CONFIG.daysPerSeason) + CONFIG.startSeason) % SEASONS.length];
+  const season = s => seasonForDay(s.day);
+  const dayInSeason = s => (s.day - 1) % CONFIG.daysPerSeason + 1;
+
+  function rollWeather(seasonId) {
+    const w = WEATHER_BY_SEASON[seasonId]; const keys = Object.keys(w); if (!keys.length) return WEATHER[0].id;
+    let r = rnd(keys.reduce((a, k) => a + w[k], 0));
+    for (const k of keys) { if (r < w[k]) return k; r -= w[k]; }
+    return keys[0];
+  }
+
+  const rollTemp = (seasonId, wid) => TEMP.base[seasonId] + (TEMP.weather[wid] || 0) + rnd(2 * TEMP.swing + 1) - TEMP.swing;
+
+
+  /* ===== CỐT TRUYỆN: sự kiện mở khóa món và nguyên liệu ===== */
+  const rewardIds = (kind, id) => STORY.filter(e => e.reward && (e.reward[kind] || []).includes(id));
+  const gated = (s, kind, id) => { const ev = rewardIds(kind, id); return ev.length > 0 && !ev.some(e => s.storyDone[e.id]); };
+  const recipeGated = (s, id) => gated(s, 'recipes', id);
+  const itemLocked = (s, id) => gated(s, 'items', id);
+  const condOk = (s, c) => {
+    switch (c.t) {
+      case 'day': return s.day >= +c.v;
+      case 'room': return !!by(ROOMS, c.v) && (s.rooms[c.v] || 0) >= by(ROOMS, c.v).steps;
+      case 'guest': return !!s.guestsDone[c.v] && (!c.f || s.guestsDone[c.v] === c.f);
+      case 'mood': return s.mood >= +c.v;
+      case 'rep': return s.rep >= +c.v;
+      case 'served': return (s.served || 0) >= +c.v;
+      case 'story': return !!s.storyDone[c.v];
+      default: return false;
+    }
+  };
+  function fireStory(s, e) {
+    s.storyDone[e.id] = s.day;
+    const r = e.reward || {};
+    (r.recipes || []).forEach(id => { if (by(RECIPES, id) && !s.known.includes(id)) s.known.push(id); });
+    (r.items || []).forEach(id => { if (by(ITEMS, id) && !s.unlockedItems.includes(id)) s.unlockedItems.push(id); });
+    if (r.mood) gain(s, +r.mood);
+    if (r.money) s.money += +r.money;
+    log(s, 'Cốt truyện: ' + e.title + '.');
+    s.storyQueue.push(e.id);
+  }
+  /* kiểm tra mọi sự kiện chưa xảy ra; sự kiện không có điều kiện nào sẽ xảy ra ngay */
+  function checkStory(s) {
+    const fired = []; let again = true;
+    while (again) {
+      again = false;
+      STORY.forEach(e => {
+        if (s.storyDone[e.id]) return;
+        if (!(e.when || []).every(c => condOk(s, c))) return;
+        fireStory(s, e); fired.push(e); again = true;
+      });
+    }
+    return fired;
+  }
+
+  const freshToday = s => ({ m0: s.money, served: 0, left: 0, income: 0, sold: {}, spent: 0, sales: 0 });
+  /* nhật ký xem lại: năm = 4 mùa; mùa thứ n tính từ ngày 1 */
+  const seasonNo = d => Math.floor((d - 1) / CONFIG.daysPerSeason);
+  const yearOf = d => Math.floor((seasonNo(d) + CONFIG.startSeason) / SEASONS.length) + 1;
+  function newState() {
+    const s = {
+      v: 2, day: 1, phase: 0, money: CONFIG.startMoney, mood: CONFIG.startMood, rep: 0,
+      hygiene: CONFIG.startHygiene, ware: { total: CONFIG.startWare, dirty: 0 },
+      inv: Object.assign({}, START_INV), portions: {}, rooms: {},
+      plots: Array(CONFIG.plots).fill(null), coopFed: false, fishToday: 0, restedToday: false,
+      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {},
+      servedToday: false, sim: null, ended: false, introSeen: false,
+      weather: null, forecast: null, temp: 0, forecastTemp: 0,
+      name: '', log: [], storyDone: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
+    };
+    s.today = freshToday(s);
+    s.known = s.known.filter(id => !recipeGated(s, id));
+    s.weather = rollWeather(season(s).id);
+    s.forecast = rollWeather(seasonForDay(2).id);
+    s.temp = rollTemp(season(s).id, s.weather); s.forecastTemp = rollTemp(seasonForDay(2).id, s.forecast);
+    return s;
+  }
+
+  const roomDone = (s, id) => (s.rooms[id] || 0) >= room(id).steps;
+  const have = (s, id) => s.inv[id] || 0;
+  const cleanWare = s => s.ware.total - s.ware.dirty;
+  const nm = s => s.name || DEFAULT_NAME;
+  const log = (s, m) => { s.log.push(m); if (s.log.length > 40) s.log.shift(); s.journal.push({ d: s.day, t: m }); if (s.journal.length > 4000) s.journal.splice(0, s.journal.length - 4000); };
+  const fail = msg => ({ ok: false, msg });
+  const ok = msg => ({ ok: true, msg });
+  const menu = s => RECIPES.filter(r => s.known.includes(r.id) && r.seasons.includes(season(s).id));
+  const gain = (s, n) => { s.mood = clamp(s.mood + n); if (s.mood >= 100) s.ended = true; };
+
+  /* nhiệt độ trong ngày -> độ lạnh (-1 nóng ... +1 lạnh); 21°C là mức dễ chịu */
+  const tempScore = s => clamp((21 - s.temp) / 9, -1, 1);
+  const weekday = s => WEEKDAYS[(CONFIG.startWeekday + s.day - 1) % 7];
+  const weekdayOf = d => WEEKDAYS[(CONFIG.startWeekday + d - 1) % 7];
+  const tempNow = s => s.temp + TEMP.timeOffset[timeOfDay(s)];
+  const clockLabel = s => (s.phase === 0 ? 'Sáng' : s.phase === 1 ? clock(s.sim ? s.sim.step : 0) : 'Đêm');
+  /* đặt tên nhân vật lúc đầu game (bắt buộc, không đổi sau đó) */
+  function setName(s, raw) {
+    const name = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!name) return fail('Hãy nhập tên nhân vật.');
+    if (s.name) return fail('Đã đặt tên rồi.');
+    s.name = name;
+    log(s, 'Ngày 1: ' + name + ' đặt chân vào ngôi nhà cũ. Trong tủ bếp còn vài thứ bà để lại.');
+    return ok('Xin chào ' + name + '.');
+  }
+
+  /* nâng cấp save cũ thiếu trường mới */
+  function migrate(s) {
+    if (s.name === undefined) s.name = '';
+    if (!s.storyDone) s.storyDone = {};
+    if (!s.storyQueue) s.storyQueue = [];
+    if (!s.unlockedItems) s.unlockedItems = [];
+    if (s.served === undefined) s.served = 0;
+    if (!s.journal) s.journal = [];
+    if (!s.days) s.days = {};
+    if (!s.today) s.today = freshToday(s);
+    if (s.temp === undefined) {
+      s.temp = rollTemp(season(s).id, s.weather); s.forecastTemp = rollTemp(seasonForDay(s.day + 1).id, s.forecast);
+    }
+    return s;
+  }
+  const dishWeight = (s, r) => Math.max(0.3, 1 + 0.6 * tempScore(s) * r.warm);
+  const hygieneMult = h => (h >= 60 ? 1 : h >= 40 ? 0.85 : h >= 25 ? 0.6 : 0.4);
+  const walkAwayChance = h => (h < 25 ? 0.7 : h < 45 ? 0.25 : 0);
+
+  /* thông tin cho giao diện */
+  function demand(s) {
+    const w = weatherInfo(s.weather);
+    const m = w.customers * hygieneMult(s.hygiene);
+    const label = m >= 1.1 ? 'đông' : m >= 0.8 ? 'bình thường' : m >= 0.5 ? 'vắng' : 'rất vắng';
+    const dishes = menu(s).slice().sort((a, b) => dishWeight(s, b) - dishWeight(s, a));
+    const t = tempScore(s);
+    const favored = Math.abs(t) < 0.2 ? [] : dishes.filter(r => r.warm * t > 0).map(r => r.name);
+    return { mult: m, label, favored, hot: t > 0.2 ? 'nóng' : t < -0.2 ? 'mát' : '' };
+  }
+
+  /* kiểm tra điều kiện chung: phases là các giai đoạn được làm */
+  function guard(s, phases, needRoom) {
+    if (s.phase === 1) return fail('Đang phục vụ khách, chờ xong đã.');
+    if (!phases.includes(s.phase)) return fail('Việc này phải làm ở giai đoạn Chuẩn bị (buổi sáng).');
+    if (needRoom && !roomDone(s, needRoom)) return fail('Cần dọn xong "' + room(needRoom).name + '" trước.');
+    return null;
+  }
+
+  function cleanRoom(s, id) {
+    const g = guard(s, [0]); if (g) return g;
+    const r = room(id); if (roomDone(s, id)) return fail('Chỗ này đã sạch rồi.');
+    s.rooms[id] = (s.rooms[id] || 0) + 1;
+    let msg = nm(s) + ' dọn ' + r.name + '.';
+    if (roomDone(s, id)) {
+      msg = r.name + ' đã sạch. Mở khóa: ' + r.unlock + '.';
+      if (id === 'tiem') s.hygiene = Math.max(s.hygiene, CONFIG.hygiene.afterRoom);
+      if (r.reward) {
+        if (r.reward.unlock && !s.known.includes(r.reward.unlock)) s.known.push(r.reward.unlock);
+        if (r.reward.mood) gain(s, r.reward.mood);
+        msg += ' ' + r.reward.text;
+      }
+    }
+    log(s, msg); checkStory(s); return ok(msg);
+  }
+
+  function rest(s) {
+    const g = guard(s, [0, 2]); if (g) return g;
+    if (s.restedToday) return fail('Hôm nay ' + nm(s) + ' đã nghỉ một lần rồi.');
+    s.restedToday = true; gain(s, 3);
+    const m = nm(s) + ' pha ấm trà, ngồi nhìn vườn một lúc. Chữa lành +3.';
+    log(s, m); return ok(m);
+  }
+
+  /* --- vệ sinh tiệm và chén bát --- */
+  function mop(s) {
+    const g = guard(s, [0, 2], 'tiem'); if (g) return g;
+    if (s.hygiene >= 95) return fail('Tiệm đã rất sạch rồi.');
+    if (have(s, 'nuoc_lau') < 1) return fail('Hết nước lau sàn. Mua thêm ở chợ.');
+    s.inv.nuoc_lau -= 1; s.hygiene = clamp(s.hygiene + CONFIG.hygiene.mopGain);
+    const m = 'Lau dọn gian tiệm. Vệ sinh lên ' + Math.round(s.hygiene) + '.'; log(s, m); return ok(m);
+  }
+  function wash(s) {
+    const g = guard(s, [0, 2]); if (g) return g;
+    if (s.ware.dirty < 1) return fail('Không có chén bát nào cần rửa.');
+    if (have(s, 'nuoc_rua_chen') < 1) return fail('Hết nước rửa chén. Mua thêm ở chợ.');
+    s.inv.nuoc_rua_chen -= 1; const n = s.ware.dirty; s.ware.dirty = 0;
+    const m = 'Rửa xong ' + n + ' bộ chén bát.'; log(s, m); return ok(m);
+  }
+
+  function plant(s, plot, cropId) {
+    const g = guard(s, [0], 'san'); if (g) return g;
+    const c = by(CROPS, cropId);
+    if (itemLocked(s, cropId)) return fail('Chưa có hạt giống này.');
+    if (s.plots[plot]) return fail('Luống này đang có cây.');
+    if (!c.seasons.includes(season(s).id)) return fail(c.name + ' không trồng được vào mùa ' + season(s).name + '.');
+    if (s.money < c.seed) return fail('Không đủ tiền mua hạt.');
+    s.money -= c.seed; s.today.spent += c.seed; s.plots[plot] = { crop: cropId, left: c.days };
+    const m = 'Gieo ' + c.name + ' (chín sau ' + c.days + ' ngày).'; log(s, m); return ok(m);
+  }
+  function harvest(s, plot) {
+    const p = s.plots[plot]; if (!p) return fail('Luống trống.');
+    if (p.left > 0) return fail('Chưa chín, còn ' + p.left + ' ngày.');
+    const g = guard(s, [0]); if (g) return g;
+    const c = by(CROPS, p.crop);
+    s.inv[p.crop] = have(s, p.crop) + c.yield; s.plots[plot] = null; gain(s, 1);
+    const m = 'Thu hoạch ' + c.yield + ' ' + c.name + '.'; log(s, m); return ok(m);
+  }
+  function feedCoop(s) {
+    const g = guard(s, [0], 'san'); if (g) return g;
+    if (s.coopFed) return fail('Gà đã ăn rồi, mai sẽ có trứng.');
+    if (s.money < COOP.feedCost) return fail('Không đủ tiền mua thóc.');
+    s.money -= COOP.feedCost; s.today.spent += COOP.feedCost; s.coopFed = true;
+    const m = 'Cho gà ăn. Sáng mai sẽ có ' + COOP.eggs + ' quả trứng.'; log(s, m); return ok(m);
+  }
+
+  function fish(s) {
+    const g = guard(s, [0]); if (g) return g;
+    if (weatherInfo(s.weather).rain) return fail('Trời đang mưa, không ra ao câu được.');
+    if (s.fishToday >= CONFIG.fishPerDay) return fail('Hôm nay đã câu ' + CONFIG.fishPerDay + ' lần, cá không còn cắn nữa.');
+    s.fishToday += 1;
+    const w = POND[season(s).id]; let roll = rnd(100), pick = 'none';
+    for (const k of ['tom', 'ca', 'none']) { if (roll < w[k]) { pick = k; break; } roll -= w[k]; }
+    if (pick === 'none') { const m = 'Ngồi bên ao một lúc, cá không cắn câu.'; gain(s, 1); log(s, m); return ok(m); }
+    const n = 1 + (Math.random() < 0.3 ? 1 : 0);
+    s.inv[pick] = have(s, pick) + n; gain(s, 1);
+    const m = 'Câu được ' + n + ' ' + item(pick).name + '.'; log(s, m); return ok(m);
+  }
+
+  function buy(s, id, n = 1) {
+    if (id === 'bo_chen_bat') {
+      if (s.money < WARE_PRICE * n) return fail('Không đủ tiền.');
+      s.money -= WARE_PRICE * n; s.ware.total += n; s.today.spent += WARE_PRICE * n;
+      const m = 'Mua thêm ' + n + ' bộ chén bát (-' + WARE_PRICE * n + ' ' + CONFIG.unit + '). Tổng ' + s.ware.total + ' bộ.'; log(s, m); return ok(m);
+    }
+    const it = item(id); if (itemLocked(s, id)) return fail('Món hàng này chưa có bán.');
+    const cost = it.price * n;
+    if (s.money < cost) return fail('Không đủ tiền.');
+    s.money -= cost; s.today.spent += cost;
+    if (it.source === 'online') {
+      s.orders.push({ item: id, n, arrive: s.day + CONFIG.onlineDelayDays });
+      const m = 'Đặt ' + n + ' ' + it.name + ' (-' + cost + ' ' + CONFIG.unit + '), giao ngày ' + (s.day + CONFIG.onlineDelayDays) + '.'; log(s, m); return ok(m);
+    }
+    s.inv[id] = have(s, id) + n;
+    const m = 'Mua ' + n + ' ' + it.name + ' (-' + cost + ' ' + CONFIG.unit + ').'; log(s, m); return ok(m);
+  }
+  function buyBook(s, id) {
+    const b = by(BOOKS, id);
+    if (s.known.includes(b.unlock)) return fail('Đã học món này rồi.');
+    if (s.money < b.price) return fail('Không đủ tiền.');
+    s.money -= b.price; s.today.spent += b.price; s.known.push(b.unlock); gain(s, 3);
+    const m = 'Học xong ' + recipe(b.unlock).name + ' từ sách.'; log(s, m); return ok(m);
+  }
+  function sell(s, id) {
+    const it = item(id);
+    if (!it.sell || have(s, id) < 1) return fail('Không có gì để bán.');
+    s.inv[id] -= 1; s.money += it.sell; s.today.sales += it.sell;
+    const m = 'Bán 1 ' + it.name + ' được ' + it.sell + ' ' + CONFIG.unit + '.'; log(s, m); return ok(m);
+  }
+
+  function canCook(s, id) {
+    const r = recipe(id);
+    return Object.keys(r.needs).every(k => have(s, k) >= r.needs[k]);
+  }
+  function cook(s, id) {
+    const g = guard(s, [0], 'bep'); if (g) return g;
+    const r = recipe(id);
+    if (!s.known.includes(id)) return fail('Chưa học món này.');
+    if (!r.seasons.includes(season(s).id)) return fail(r.name + ' không có trong thực đơn mùa ' + season(s).name + '.');
+    if (!canCook(s, id)) return fail('Thiếu nguyên liệu.');
+    for (const k in r.needs) s.inv[k] -= r.needs[k];
+    s.portions[id] = (s.portions[id] || 0) + PORTIONS_PER_BATCH; gain(s, 1);
+    const m = 'Nấu xong ' + PORTIONS_PER_BATCH + ' phần ' + r.name + ' (dùng ' + Object.keys(r.needs).map(k => r.needs[k] + ' ' + item(k).name.toLowerCase()).join(', ') + ').'; log(s, m); return ok(m);
+  }
+
+  /* ===== SIMULATION PHỤC VỤ ===== */
+  const clock = step => {
+    const mins = CONFIG.service.startHour * 60 + step * 30;
+    return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+  };
+
+  function startService(s) {
+    if (s.phase !== 0) return fail('Chỉ bắt đầu phục vụ được ở giai đoạn Chuẩn bị.');
+    if (!roomDone(s, 'tiem')) return fail('Cần dọn xong Gian trước nhà để mở tiệm.');
+    if (s.servedToday) return fail('Hôm nay đã phục vụ rồi.');
+    s.phase = 1; s.servedToday = true;
+    s.sim = { step: 0, events: [], served: 0, left: 0, income: 0, done: false, guest: null,
+      startHygiene: Math.round(s.hygiene) };
+    const w = weatherInfo(s.weather);
+    s.sim.events.push({ t: clock(0), k: 'info', text: 'Mở cửa tiệm. Hôm nay ' + w.name.toLowerCase() + '.' });
+    log(s, 'Bắt đầu phục vụ khách.');
+    return ok('Mở tiệm.');
+  }
+
+  function leave(s, sim, t, who, why) {
+    sim.left += 1; s.today.left += 1; s.rep = Math.max(0, s.rep - 1);
+    sim.events.push({ t, k: 'leave', text: who + ' ' + why });
+  }
+
+  function simStep(s) {
+    const sim = s.sim; if (!sim || sim.done) return null;
+    const t = clock(sim.step), W = weatherInfo(s.weather), C = CONFIG.service;
+    const rate = (C.baseRate + s.rep / C.repDiv) * W.customers * hygieneMult(s.hygiene) * C.rush[sim.step];
+    const n = Math.floor(rate + Math.random());
+    const dishes = menu(s);
+    for (let i = 1; i <= n; i++) {
+      const who = 'Khách';
+      if (Math.random() < walkAwayChance(s.hygiene)) { leave(s, sim, t, who, 'nhìn quanh thấy tiệm bẩn, quay đi.'); continue; }
+      if (cleanWare(s) < 1) { leave(s, sim, t, who, 'chờ mãi vì hết chén bát sạch, bỏ về.'); continue; }
+      const avail = dishes.filter(d => (s.portions[d.id] || 0) > 0);
+      if (!avail.length) { leave(s, sim, t, who, 'hỏi món nhưng đã hết sạch, bỏ về.'); continue; }
+      const pickW = list => {
+        let r = Math.random() * list.reduce((a, d) => a + dishWeight(s, d), 0);
+        for (const d of list) { r -= dishWeight(s, d); if (r <= 0) return d; }
+        return list[list.length - 1];
+      };
+      let want = pickW(dishes);
+      if (!(s.portions[want.id] > 0)) {
+        if (Math.random() < 0.5) { const alt = pickW(avail); sim.events.push({ t, k: 'info', text: 'Hết ' + want.name + ', khách đổi sang ' + alt.name + '.' }); want = alt; }
+        else { leave(s, sim, t, who, 'muốn ' + want.name + ' nhưng đã hết, bỏ về.'); continue; }
+      }
+      s.portions[want.id] -= 1; s.ware.dirty += 1;
+      s.money += want.price; sim.income += want.price; sim.served += 1; s.served = (s.served || 0) + 1;
+      s.today.served += 1; s.today.income += want.price; s.today.sold[want.id] = (s.today.sold[want.id] || 0) + 1;
+      s.rep += 1; gain(s, 1);
+      s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perCustomer);
+      sim.events.push({ t, k: 'serve', text: who + ' gọi ' + want.name + ' (+' + want.price + ' ' + CONFIG.unit + ').' });
+    }
+    if (n === 0 && sim.step > 0 && sim.step % 3 === 0) sim.events.push({ t, k: 'info', text: 'Quán vắng, ngoài đường ' + (W.rain ? 'mưa rả rích.' : 'ít người qua lại.') });
+    sim.step += 1;
+    if (sim.step >= C.steps) {
+      sim.done = true; s.phase = 2;
+      sim.events.push({ t: clock(sim.step), k: 'info', text: 'Hết giờ mở cửa. Phục vụ ' + sim.served + ' khách, ' + sim.left + ' khách bỏ về.' });
+      const pg = pendingGuest(s); sim.guest = pg ? pg.id : null;
+      log(s, 'Phục vụ xong: ' + sim.served + ' khách, thu ' + sim.income + ' ' + CONFIG.unit + '.');
+    }
+    return sim;
+  }
+  function finishSim(s) { s.sim = null; checkStory(s); }
+
+  function pendingGuest(s) {
+    return GUESTS.find(g => !s.guestsDone[g.id] && s.day >= g.minDay && s.servedToday && s.sim && s.sim.served > 0) || null;
+  }
+  function applyFx(s, fx) {
+    if (!fx) return;
+    if (fx.mood) gain(s, fx.mood);
+    if (fx.money) s.money += fx.money;
+    if (fx.rep) s.rep = Math.max(0, s.rep + fx.rep);
+    if (fx.unlock && !s.known.includes(fx.unlock)) s.known.push(fx.unlock);
+  }
+  function finishGuest(s, guest, fx) {
+    applyFx(s, fx); s.guestsDone[guest.id] = fx && fx.flag ? fx.flag : true;
+    if (fx && fx.flag) s.flags[guest.id] = fx.flag;
+    let t = fx && fx.flag && guest.end ? guest.end[fx.flag] : null;
+    if (t) { t = t.replace(/\{ten\}/g, nm(s)); log(s, t); }
+    checkStory(s); return t;
+  }
+
+  /* ===== SANG NGÀY MỚI ===== */
+  function endDay(s) {
+    if (s.phase === 1) return fail('Đang phục vụ khách, chờ xong đã.');
+    s.days[s.day] = { w: s.weather, tp: s.temp, hyg: Math.round(s.hygiene), mood: s.mood, rep: s.rep, m1: s.money, served: s.today.served, left: s.today.left, income: s.today.income,
+      sold: Object.assign({}, s.today.sold), spent: s.today.spent, sales: s.today.sales, m0: s.today.m0 };
+    const notes = [];
+    const waste = Object.values(s.portions).reduce((a, b) => a + b, 0);
+    if (waste) notes.push('Còn ' + waste + ' phần chưa bán, để qua đêm không giữ được nên phải bỏ.');
+    s.portions = {};
+    const rain = weatherInfo(s.weather).rain;
+    s.plots.forEach(p => { if (p && p.left > 0) p.left = Math.max(0, p.left - (rain ? 2 : 1)); });
+    if (rain && s.plots.some(p => p)) notes.push('Mưa tưới vườn, rau lớn nhanh hơn.');
+    if (s.coopFed) { s.inv.trung = have(s, 'trung') + COOP.eggs; notes.push('Gà đẻ ' + COOP.eggs + ' quả trứng.'); s.coopFed = false; }
+    const arrived = s.orders.filter(o => o.arrive <= s.day + 1);
+    arrived.forEach(o => { s.inv[o.item] = have(s, o.item) + o.n; notes.push('Hàng đặt đã tới: ' + o.n + ' ' + item(o.item).name + '.'); });
+    s.orders = s.orders.filter(o => o.arrive > s.day + 1);
+    const before = season(s).id;
+    s.day += 1; s.today = freshToday(s); s.phase = 0; s.servedToday = false; s.fishToday = 0; s.restedToday = false; s.sim = null;
+    if (roomDone(s, 'tiem')) {
+      s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perDay);
+      notes.push(s.hygiene < 40 ? 'Bụi bám dày, tiệm đã khá bẩn.' : 'Bụi bám thêm một lớp mỏng.');
+    }
+    if (s.ware.dirty > 0) notes.push('Còn ' + s.ware.dirty + ' bộ chén bát chưa rửa.');
+    s.weather = s.forecast; s.forecast = rollWeather(seasonForDay(s.day + 1).id);
+    s.temp = s.forecastTemp; s.forecastTemp = rollTemp(seasonForDay(s.day + 1).id, s.forecast);
+    if (season(s).id !== before) notes.push('Sang mùa ' + season(s).name + '. ' + season(s).note);
+    notes.push(weekday(s) + ': trời ' + weatherInfo(s.weather).name.toLowerCase() + ', cao nhất ' + s.temp + '°C.');
+    checkStory(s);
+    notes.push('Thực đơn hôm nay: ' + (menu(s).map(r => r.name).join(', ') || 'chưa có món nào'));
+    log(s, 'Ngày ' + s.day + ' (' + weekday(s) + ') bắt đầu: ' + weatherInfo(s.weather).name.toLowerCase() + ', ' + s.temp + '°C.');
+    return { ok: true, notes };
+  }
+
+  /* buổi trong ngày để vẽ cảnh */
+  function timeOfDay(s) {
+    if (s.phase === 0) return 'sang';
+    if (s.phase === 1) return s.sim && s.sim.step < 4 ? 'chieu' : 'toi';
+    return 'dem';
+  }
+
+  return { setName, newState, season, seasonForDay, dayInSeason, roomDone, have, cleanWare, menu, canCook, item, recipe, room, weatherInfo,
+    demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
+    recipeGated, itemLocked, checkStory, yearOf, seasonNo, weekdayOf,
+    cleanRoom, rest, mop, wash, plant, harvest, feedCoop, fish, buy, buyBook, sell, cook,
+    startService, simStep, finishSim, finishGuest, endDay };
+})();
+if (typeof module !== 'undefined') module.exports = Game;

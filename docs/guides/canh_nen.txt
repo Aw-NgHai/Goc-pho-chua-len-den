@@ -1,0 +1,11 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+KHUNG CẢNH NỀN của quán. Tên file: <mùa>_<thời tiết>_<buổi>.png
+  mùa: xuan, ha, thu, dong
+  thời tiết: nang, may, mua, lanh, all (all = dùng cho mọi thời tiết chưa có ảnh riêng)
+  buổi: sang, chieu, toi, dem
+  Ví dụ: xuan_all_sang.png   ha_nang_chieu.png   dong_lanh_toi.png
+  Game thử ảnh đúng thời tiết trước, không có thì dùng ảnh "all" của cùng mùa và buổi.

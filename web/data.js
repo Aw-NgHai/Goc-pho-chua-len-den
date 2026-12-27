@@ -1,0 +1,174 @@
+'use strict';
+/* ===== DỮ LIỆU GAME =====
+   Muốn thêm món, nguyên liệu, khách, phòng: chỉ sửa file này.
+   Ảnh: đặt file vào thư mục assets/ rồi ghi đường dẫn vào trường img. */
+
+const CONFIG = {
+  daysPerSeason: 7,      // mỗi mùa kéo dài bao nhiêu ngày (bản thử: 7 cho nhanh thấy đổi mùa)
+  startSeason: 0,        // 0 = Xuân
+  startWeekday: 0,       // 0 = Thứ Hai (ngày 1 của game rơi vào thứ mấy)
+  startMoney: 300,
+  startMood: 15,         // thanh "chữa lành" 0-100
+  startHygiene: 40,      // vệ sinh tiệm lúc đầu (khi dọn xong gian trước nhà sẽ lên 70)
+  startWare: 6,          // số bộ chén bát ban đầu
+  onlineDelayDays: 2,
+  plots: 4,
+  fishPerDay: 3,         // số lần thả cần tối đa mỗi ngày
+  unit: 'xu',
+  hygiene: { perDay: 8, perCustomer: 1.2, mopGain: 30, afterRoom: 70 },
+  service: { steps: 10, startHour: 16, baseRate: 0.6, repDiv: 30,
+             rush: [0.6, 0.8, 1, 1.3, 1.5, 1.4, 1.2, 1, 0.8, 0.6] }   // giờ cao điểm quanh 18:30-19:30
+};
+
+const PHASES = [
+  { id: 'chuanbi', name: 'Chuẩn bị' },
+  { id: 'phucvu',  name: 'Phục vụ' },
+  { id: 'don',     name: 'Dọn dẹp' }
+];
+
+const GAME_TITLE = 'Góc Phố Chưa Lên Đèn';
+const DEFAULT_NAME = '{ten}';   // chỉ dùng để hiện thử khi chưa có tên
+
+const SEASONS = [
+  { id: 'xuan', name: 'Xuân',   note: 'Rau non mọc nhanh, trời dịu.', desc: 'Mưa phùn lất phất, cây trong sân đâm chồi. Buổi sáng mát, buổi tối dịu. Người ta thèm những món nhẹ và thơm mùi rau.' },
+  { id: 'ha',   name: 'Hạ',   temp: -1,  note: 'Nắng gắt, món mát được ưa chuộng.', desc: 'Nắng đổ xuống con phố, tiếng ve kéo dài đến tận chiều. Khách vào quán tìm chỗ mát và những món lạnh.' },
+  { id: 'thu',  name: 'Thu',  temp: 0.4, note: 'Gió se lạnh, nguyên liệu dồi dào.', desc: 'Gió se lạnh, lá vàng rơi trước hiên. Vườn và ao cho nhiều nhất, bếp lên lửa sớm hơn.' },
+  { id: 'dong', name: 'Đông', note: 'Ao ít cá, ai cũng muốn món nóng.', desc: 'Trời tối sớm, hơi thở thành khói trắng. Ao ít cá, nhưng ai ghé quán cũng muốn một bát nóng cầm trong tay.' }
+];
+
+/* customers: hệ số lượng khách; rain: mưa */
+const WEATHER = [
+  { id: 'nang', name: 'Nắng',      customers: 1.2, desc: 'Trời trong, nắng chiếu thẳng xuống mái hiên. Người ta ra đường nhiều, quán đông khách hơn thường lệ.' },
+  { id: 'may',  name: 'Nhiều mây', customers: 1.0, desc: 'Mây phủ kín, ánh sáng dịu và không gắt. Một ngày bình thường, khách đến đều đều.' },
+  { id: 'mua',  name: 'Mưa',       customers: 0.6, rain: true, desc: 'Mưa rả rích trên mái ngói. Phố vắng, không ra ao câu được, nhưng vườn được tưới và rau lớn nhanh hơn.' },
+  { id: 'lanh', name: 'Trời lạnh', customers: 0.9, desc: 'Gió lạnh luồn qua khe cửa. Ít người ra ngoài, nhưng ai ghé quán cũng muốn một món nóng.' }
+];
+const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
+
+/* Nhiệt độ cao nhất trong ngày (°C) = nền theo mùa + chênh theo thời tiết + dao động ngẫu nhiên.
+   Nhiệt độ này quyết định khách chuộng món nóng hay món mát. */
+const TEMP = {
+  base:    { xuan: 22, ha: 32, thu: 21, dong: 11 },
+  weather: { nang: 3, may: 0, mua: -3, lanh: -6 },
+  swing: 2,
+  timeOffset: { sang: -3, chieu: 0, toi: -3, dem: -6 }
+};
+
+const WEATHER_BY_SEASON = {
+  xuan: { nang: 35, may: 35, mua: 30 },
+  ha:   { nang: 55, may: 20, mua: 25 },
+  thu:  { nang: 30, may: 45, mua: 25 },
+  dong: { may: 40, mua: 25, lanh: 35 }
+};
+
+/* Ảnh cảnh do bạn vẽ: key = mùa_thờitiết_buổi, ví dụ 'xuan_nang_sang': 'assets/scene/xuan_nang_sang.png'
+   Buổi: sang, chieu, toi, dem. Khi chưa có ảnh, game dùng cảnh vẽ tạm. */
+const SCENE_IMAGES = {};
+
+/* source: market (siêu thị, mua ngay) | online (đặt, giao sau vài ngày) | garden | coop | pond */
+const ITEMS = [
+  { id: 'gao_nep',   name: 'Gạo nếp',    source: 'market', price: 5, desc: 'Hạt tròn, dẻo và thơm. Nền của rất nhiều món bà từng nấu.' },
+  { id: 'banh_trang',name: 'Bánh tráng', source: 'market', price: 4, desc: 'Những tấm bánh mỏng phơi nắng, nhúng nước là mềm. Dùng để cuốn.' },
+  { id: 'bun',       name: 'Bún',        source: 'market', price: 4, desc: 'Sợi bún trắng mịn, ăn mát. Hợp với ngày nắng.' },
+  { id: 'mi',        name: 'Mì trứng',   source: 'market', price: 6, desc: 'Sợi mì vàng làm từ trứng, dai và thơm.' },
+  { id: 'thit',      name: 'Thịt heo',   source: 'market', price: 8, desc: 'Thịt heo tươi mua ở chợ buổi sáng. Dùng cho phần nhân và nước dùng.' },
+  { id: 'tra_den',   name: 'Trà đen',    source: 'market', price: 5, desc: 'Trà đen đậm vị, nền của ly trà sữa.' },
+  { id: 'sua',       name: 'Sữa',        source: 'market', price: 6, desc: 'Sữa tươi béo nhẹ. Hợp với trà và kem phô mai.' },
+  { id: 'nuoc_rua_chen', name: 'Nước rửa chén', source: 'market', price: 3, desc: 'Dùng để rửa chén bát sau mỗi buổi phục vụ. Hết thì chén bẩn không rửa được.' },
+  { id: 'nuoc_lau',  name: 'Nước lau sàn', source: 'market', price: 4, desc: 'Dùng để lau dọn tiệm. Tiệm sạch thì khách mới muốn ghé.' },
+  { id: 'tran_chau', name: 'Trân châu',  source: 'online', price: 12, desc: 'Trân châu dai ngọt, phải đặt online nên giao chậm vài ngày.' },
+  { id: 'kem_pho_mai', name: 'Kem phô mai', source: 'online', price: 15, desc: 'Lớp kem mặn béo phủ trên ly trà. Hàng đặt online, giao chậm.' },
+  { id: 'cai_thia',  name: 'Cải thìa',   source: 'garden', desc: 'Cải thìa xanh, ngọt nước. Trồng được vào mùa mát.' },
+  { id: 'hanh_la',   name: 'Hành lá',    source: 'garden', desc: 'Hành lá mọc nhanh, cắt xong lại mọc. Món nào cũng cần một nhúm.' },
+  { id: 'rau_thom',  name: 'Rau thơm',   source: 'garden', desc: 'Rau thơm cho mùi dậy lên. Hợp với món cuốn.' },
+  { id: 'trung',     name: 'Trứng gà',   source: 'coop', desc: 'Trứng gà do gà nhà đẻ. Cho gà ăn hôm nay, sáng mai có trứng.' },
+  { id: 'tom',       name: 'Tôm',        source: 'pond', sell: 8, desc: 'Tôm nhỏ câu được ở ao. Dùng nấu hoặc đem bán lại.' },
+  { id: 'ca',        name: 'Cá',         source: 'pond', sell: 12, desc: 'Cá câu được ở ao, mùa đông ít hơn. Có thể đem bán lại.' }
+];
+
+const WARE_PRICE = 12;   // giá thêm 1 bộ chén bát
+const START_INV = { gao_nep: 4, hanh_la: 2, trung: 2, banh_trang: 2, bun: 2, rau_thom: 1, tom: 1, nuoc_rua_chen: 3, nuoc_lau: 2 };
+
+const CROPS = [
+  { id: 'cai_thia', name: 'Cải thìa', seasons: ['xuan', 'thu', 'dong'],       days: 3, yield: 2, seed: 3 },
+  { id: 'hanh_la',  name: 'Hành lá',  seasons: ['xuan', 'ha', 'thu', 'dong'], days: 2, yield: 3, seed: 2 },
+  { id: 'rau_thom', name: 'Rau thơm', seasons: ['xuan', 'ha', 'thu'],         days: 2, yield: 2, seed: 3 }
+];
+
+const COOP = { feedCost: 2, eggs: 2 };
+const POND_DESC = 'Cái ao sau nhà, nước phẳng và có tôm cá. Ngồi thả cần là cách nghỉ ngơi bà hay dùng.';
+
+/* trọng số khi câu cá theo mùa */
+const POND = {
+  xuan: { tom: 35, ca: 40, none: 25 },
+  ha:   { tom: 45, ca: 35, none: 20 },
+  thu:  { tom: 35, ca: 45, none: 20 },
+  dong: { tom: 15, ca: 45, none: 40 }
+};
+
+const ROOMS = [
+  { id: 'bep', desc: 'Căn bếp củi của bà, tủ bát còn vài thứ bà để lại. Dọn xong là có chỗ nấu.',      name: 'Bếp của bà',      steps: 2, unlock: 'Nấu ăn',           img: null },
+  { id: 'san', desc: 'Sân gạch rêu phủ, góc vườn bỏ hoang và chuồng gà cũ. Dọn xong là trồng rau, nuôi gà được.',      name: 'Sân vườn',        steps: 2, unlock: 'Trồng rau, nuôi gà', img: null },
+  { id: 'tiem', desc: 'Gian trước nhà nhìn ra phố, có cánh cửa gỗ kẹt. Đây sẽ là chỗ mở quán.',     name: 'Gian trước nhà',  steps: 3, unlock: 'Mở tiệm',           img: null },
+  { id: 'phong_ba', desc: 'Phòng riêng của bà, mọi thứ vẫn giữ nguyên như ngày bà đi. Có điều gì đó bà để lại.', name: 'Phòng của bà',    steps: 2, unlock: 'Trang công thức cuối của bà', img: null,
+    reward: { unlock: 'tra_sua', mood: 8, text: 'Dưới gối của bà có một trang sổ gấp lại: công thức trà sữa kem phô mai.' } }
+];
+
+const RECIPES = [
+  { id: 'xoi_nep_nuong', desc: 'Xôi nếp nướng vàng giòn ngoài, dẻo thơm trong. Món bà hay làm cho cả xóm vào buổi sáng lạnh.', name: 'Xôi nếp nướng', warm: 1, price: 28, seasons: ['xuan', 'thu', 'dong'],
+    needs: { gao_nep: 2, hanh_la: 1, trung: 1 }, img: null, how: 'Có sẵn trong sổ của bà.' },
+  { id: 'goi_cuon', desc: 'Gỏi cuốn tôm rau thơm, chấm nước mắm chua ngọt. Món mát cho những ngày nắng.', name: 'Gỏi cuốn', warm: -1, price: 32, seasons: ['xuan', 'ha', 'thu'],
+    needs: { banh_trang: 1, bun: 1, tom: 1, rau_thom: 1 }, img: null, how: 'Có sẵn trong sổ của bà.' },
+  { id: 'mi_hoanh_thanh', desc: 'Bát mì hoành thánh nước trong, vị đậm. Công thức thuộc về một người khách đặc biệt.', name: 'Mì hoành thánh', warm: 1, price: 48, seasons: ['thu', 'dong'],
+    needs: { mi: 1, thit: 1, tom: 1, cai_thia: 1 }, img: null, how: 'Học từ một vị khách đặc biệt, hoặc mua sách ở chợ.' },
+  { id: 'tra_sua', desc: 'Trà sữa phủ kem phô mai khè lửa. Trang công thức cuối cùng bà giấu dưới gối.', name: 'Trà sữa kem phô mai', warm: -1, price: 40, seasons: ['xuan', 'ha', 'thu', 'dong'],
+    needs: { tra_den: 1, sua: 1, tran_chau: 1, kem_pho_mai: 1 }, img: null, how: 'Dọn phòng của bà để tìm thấy.' }
+];
+const START_RECIPES = ['xoi_nep_nuong', 'goi_cuon'];
+const PORTIONS_PER_BATCH = 3;
+
+const BOOKS = [
+  { id: 'sach_mi', name: 'Sách "Mì và hoành thánh"', price: 80, unlock: 'mi_hoanh_thanh' }
+];
+
+/* ===== KHÁCH ĐẶC BIỆT (mẫu) =====
+   Bạn vẽ khách rồi điền img. Mỗi lựa chọn: text, next (id nút kế, null = kết thúc),
+   fx = hiệu ứng: mood, money, rep, unlock (id món), flag (tên route). */
+const GUESTS = [
+  {
+    id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, minDay: 3, start: 'n1',
+    nodes: {
+      n1: { text: 'Quán nhỏ mà thơm quá. Cháu là người mới về à? Trông cháu mệt lắm đấy.',
+        choices: [
+          { text: 'Dạ, cháu về đây để nghỉ ngơi một thời gian.', next: 'nA' },
+          { text: 'Dạ, cháu chỉ đang trốn thôi ạ...', next: 'nB' }
+        ] },
+      nA: { text: 'Nghỉ ngơi là phải rồi. Cô có công thức mì hoành thánh của nhà, cháu muốn học không?',
+        choices: [
+          { text: 'Cháu muốn học ạ.', next: null, fx: { unlock: 'mi_hoanh_thanh', mood: 8, flag: 'coi_mo' } },
+          { text: 'Để khi nào cháu thấy khỏe hơn ạ.', next: null, fx: { unlock: 'mi_hoanh_thanh', mood: 5, flag: 'cham_rai' } }
+        ] },
+      nB: { text: 'Trốn cũng không sao. Có lúc phải dừng lại thì mới đi tiếp được.',
+        choices: [
+          { text: 'Vâng... cháu cũng hy vọng vậy.', next: null, fx: { unlock: 'mi_hoanh_thanh', mood: 6, flag: 'that_long' } },
+          { text: 'Cháu chưa muốn nói chuyện này.', next: null, fx: { mood: -2, flag: 'khep_kin' } }
+        ] }
+    },
+    end: {
+      coi_mo:   'Vị khách mỉm cười, viết công thức lên tờ giấy nhỏ. {ten} học thêm món Mì hoành thánh.',
+      cham_rai: 'Vị khách gật đầu, vẫn để lại công thức cho {ten}. Mì hoành thánh đã vào sổ.',
+      that_long:'Vị khách vỗ nhẹ vai {ten} rồi để lại công thức. Mì hoành thánh đã vào sổ.',
+      khep_kin: 'Vị khách im lặng, trả tiền rồi đi. Có lẽ lần sau sẽ khác.'
+    }
+  }
+];
+
+const INTRO = [
+  'Vân Trạch, mười một giờ đêm. {ten}, 22 tuổi, đặt tờ đơn xin nghỉ lên bàn. Lần đầu sau nhiều tháng, lồng ngực cô nhẹ đi một chút.',
+  'Sáng hôm sau, cô lên chuyến xe về Quan Châu (關州), về ngôi nhà cũ của bà đã bỏ trống nhiều năm.',
+  'Cửa kẹt, bụi phủ dày. Nhưng trong bếp, cuốn sổ công thức của bà vẫn còn đó.'
+];
+
+/* Cốt truyện: danh sách sự kiện do người dùng tạo trong Xưởng. Mặc định trống.
+   { id, title, text, when:[{t:'day'|'room'|'guest'|'mood'|'rep'|'served'|'story', v, f}], reward:{recipes:[], items:[], mood, money} } */
+const STORY = [];

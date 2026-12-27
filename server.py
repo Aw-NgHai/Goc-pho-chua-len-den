@@ -1,0 +1,307 @@
+# -*- coding: utf-8 -*-
+"""Góc Phố Chưa Lên Đèn - bản chạy trên máy.
+Chạy:  python server.py   rồi mở http://localhost:5050
+Dữ liệu lưu thành file ngay trong thư mục này:
+  data/workshop.json  món, nguyên liệu, mô tả bạn thêm hoặc sửa (tab Xưởng)
+  data/save.json      tiến trình chơi
+  images/             ảnh, chia thư mục theo loại (xem images/HUONG_DAN.txt)
+"""
+import hashlib, io, json, os, re, shutil, sys, tempfile, threading, time, urllib.request, webbrowser, zipfile
+from flask import Flask, request, jsonify, send_from_directory, abort
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+WEB, DATA, IMG, CONTENT = (os.path.join(BASE, d) for d in ('web', 'data', 'images', 'content'))
+CIMG = os.path.join(CONTENT, 'images')          # ảnh đi kèm nội dung do tác giả gửi (nhận qua nút Cập nhật)
+EXTS = ('.webp', '.png', '.jpg', '.jpeg', '.gif')
+# thư mục con -> tiền tố slot trong game
+FOLDERS = {'mon_an': 'recipe', 'nguyen_lieu': 'item', 'khach': 'guest', 'dia_diem': 'room', 'canh_nen': 'scene'}
+SAFE = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
+for d in [DATA, IMG] + [os.path.join(IMG, f) for f in FOLDERS]:
+    os.makedirs(d, exist_ok=True)
+app = Flask(__name__, static_folder=None)
+# mỗi thư mục ảnh có file HUONG_DAN.txt (nằm sẵn trong docs/guides), chép sang lần chạy đầu
+for _f in FOLDERS:
+    _src, _dst = os.path.join(BASE, 'docs', 'guides', _f + '.txt'), os.path.join(IMG, _f, 'HUONG_DAN.txt')
+    if os.path.isfile(_src) and not os.path.exists(_dst):
+        shutil.copyfile(_src, _dst)
+
+
+def read_json(name):
+    p = os.path.join(DATA, name)
+    if not os.path.exists(p):
+        return None
+    try:
+        with open(p, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def write_json(name, obj):
+    # ghi ra file tạm rồi đổi tên, để mất điện giữa chừng cũng không hỏng file
+    fd, tmp = tempfile.mkstemp(dir=DATA, suffix='.tmp')
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, os.path.join(DATA, name))
+
+
+def slot_to_path(slot):
+    """'recipe:xoi' -> ('mon_an', 'xoi'); 'pond' -> ('dia_diem', 'ao_cau'); sai định dạng -> None"""
+    if slot == 'pond':
+        return 'dia_diem', 'ao_cau'
+    if ':' not in slot:
+        return None
+    prefix, stem = slot.split(':', 1)
+    for folder, p in FOLDERS.items():
+        if p == prefix and SAFE.match(stem):
+            return folder, stem
+    return None
+
+
+def stem_to_slot(folder, stem):
+    if folder == 'dia_diem' and stem == 'ao_cau':
+        return 'pond'
+    return FOLDERS[folder] + ':' + stem
+
+
+@app.get('/api/workshop')
+def get_workshop():
+    return jsonify(app='goc-pho-chua-len-den', data=read_json('workshop.json'))
+
+
+@app.put('/api/workshop')
+def put_workshop():
+    o = request.get_json(silent=True)
+    if not isinstance(o, dict):
+        abort(400)
+    write_json('workshop.json', o)
+    return jsonify(ok=True)
+
+
+@app.get('/api/save')
+def get_save():
+    return jsonify(data=read_json('save.json'))
+
+
+@app.put('/api/save')
+def put_save():
+    o = request.get_json(silent=True)
+    if not isinstance(o, dict):
+        abort(400)
+    write_json('save.json', o)
+    return jsonify(ok=True)
+
+
+@app.get('/api/images')
+def list_images():
+    """Quét các thư mục con của images/. Tên file (không có đuôi) chính là mã của món, nguyên liệu, khách..."""
+    slots = {}
+    for root in (CIMG, IMG):                 # ảnh của người chơi đè lên ảnh đi kèm nội dung
+        for folder in FOLDERS:
+            d = os.path.join(root, folder)
+            if not os.path.isdir(d):
+                continue
+            for name in sorted(os.listdir(d)):
+                stem, ext = os.path.splitext(name)
+                if ext.lower() in EXTS and SAFE.match(stem):
+                    slots[stem_to_slot(folder, stem)] = 'images/%s/%s?v=%d' % (folder, name, int(os.path.getmtime(os.path.join(d, name))))
+    return jsonify(slots=slots)
+
+
+def remove_existing(folder, stem):
+    d = os.path.join(IMG, folder)
+    for ext in EXTS:
+        p = os.path.join(d, stem + ext)
+        if os.path.isfile(p):
+            os.remove(p)
+
+
+@app.post('/api/image')
+def post_image():
+    loc = slot_to_path(request.args.get('slot', ''))
+    body = request.get_data()
+    if not loc or not body or len(body) > 25 * 1024 * 1024:
+        abort(400)
+    folder, stem = loc
+    ext = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif'}.get((request.content_type or '').split(';')[0].strip(), '.webp')
+    remove_existing(folder, stem)           # mỗi mã chỉ giữ một ảnh
+    path = os.path.join(IMG, folder, stem + ext)
+    with open(path, 'wb') as f:
+        f.write(body)
+    return jsonify(url='images/%s/%s%s?v=%d' % (folder, stem, ext, int(os.path.getmtime(path))))
+
+
+@app.delete('/api/image')
+def delete_image():
+    loc = slot_to_path(request.args.get('slot', ''))
+    if not loc:
+        abort(400)
+    remove_existing(*loc)
+    return jsonify(ok=True)
+
+
+@app.get('/images/<path:name>')
+def images(name):
+    if os.path.isfile(os.path.join(IMG, name)):
+        return send_from_directory(IMG, name)
+    return send_from_directory(CIMG, name)
+
+
+# ================= NỘI DUNG VÀ CẬP NHẬT =================
+def read_path_json(path, default=None):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def local_info():
+    return read_path_json(os.path.join(BASE, 'VERSION.json'), {}) or {}
+
+
+def update_cfg():
+    c = read_path_json(os.path.join(BASE, 'update.json'), {}) or {}
+    repo, branch = (c.get('repo') or '').strip(), (c.get('branch') or 'main').strip()
+    return {
+        'repo': repo, 'branch': branch,
+        'version_url': c.get('version_url') or ('https://raw.githubusercontent.com/%s/%s/VERSION.json' % (repo, branch) if repo else ''),
+        'zip_url': c.get('zip_url') or ('https://codeload.github.com/%s/zip/refs/heads/%s' % (repo, branch) if repo else ''),
+    }
+
+
+def vkey(v):
+    return tuple(int(x) for x in re.findall(r'\d+', str(v or '')))
+
+
+def fetch(url, limit=80 * 1024 * 1024):
+    req = urllib.request.Request(url, headers={'User-Agent': 'GocPhoChuaLenDen-updater'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('File tải về quá lớn.')
+    return data
+
+
+@app.get('/api/content')
+def get_content():
+    return jsonify(data=read_path_json(os.path.join(CONTENT, 'workshop.json')), info=local_info())
+
+
+@app.post('/api/content/export')
+def export_content():
+    """Tác giả: gom dữ liệu Xưởng và ảnh thành thư mục content/ để đưa lên GitHub."""
+    d = read_json('workshop.json')
+    if not isinstance(d, dict):
+        return jsonify(ok=False, error='Chưa có dữ liệu Xưởng nào để xuất.'), 400
+    notes = str((request.get_json(silent=True) or {}).get('notes') or '').strip()[:300]
+    os.makedirs(CONTENT, exist_ok=True)
+    d = dict(d); d['images'] = {}               # ảnh đi theo thư mục, không đi theo file json
+    with open(os.path.join(CONTENT, 'workshop.json'), 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    n = 0
+    for folder in FOLDERS:
+        src = os.path.join(IMG, folder)
+        for name in os.listdir(src):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() in EXTS and SAFE.match(stem):
+                os.makedirs(os.path.join(CIMG, folder), exist_ok=True)
+                shutil.copyfile(os.path.join(src, name), os.path.join(CIMG, folder, name)); n += 1
+    info = local_info(); today = time.strftime('%Y.%m.%d')
+    m = re.match(r'^(\d{4}\.\d{2}\.\d{2})-(\d+)$', str(info.get('version', '')))
+    base = max(m.group(1), today) if m else today          # không bao giờ lùi số phiên bản, kể cả khi đồng hồ máy lệch
+    ver = '%s-%d' % (base, (int(m.group(2)) + 1) if m and m.group(1) >= today else 1)
+    with open(os.path.join(BASE, 'VERSION.json'), 'w', encoding='utf-8') as f:
+        json.dump({'version': ver, 'notes': notes or info.get('notes', '')}, f, ensure_ascii=False, indent=1)
+    return jsonify(ok=True, version=ver, images=n,
+                   counts={k: len(d.get(k) or []) for k in ('recipes', 'items', 'guests', 'story', 'weather')},
+                   git=os.path.isdir(os.path.join(BASE, '.git')))
+
+
+@app.get('/api/update/check')
+def update_check():
+    cfg, loc = update_cfg(), local_info()
+    out = {'local': loc.get('version', ''), 'repo': cfg['repo'], 'git': os.path.isdir(os.path.join(BASE, '.git'))}
+    if not cfg['version_url']:
+        return jsonify(error='Chưa cài địa chỉ GitHub trong file update.json.', **out)
+    try:
+        rem = json.loads(fetch(cfg['version_url'], 200000).decode('utf-8'))
+    except Exception as e:
+        return jsonify(error='Không hỏi được GitHub: %s' % e, **out)
+    out.update(remote=rem.get('version', ''), notes=rem.get('notes', ''), newer=vkey(rem.get('version')) > vkey(loc.get('version')))
+    return jsonify(**out)
+
+
+def find_root(folder):
+    for dp, dn, fn in os.walk(folder):
+        if 'server.py' in fn and os.path.isfile(os.path.join(dp, 'web', 'index.html')):
+            return dp
+    return None
+
+
+def sha(path):
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+@app.post('/api/update/apply')
+def update_apply():
+    cfg, loc = update_cfg(), local_info()
+    if os.path.isdir(os.path.join(BASE, '.git')):
+        return jsonify(ok=False, error='Thư mục này là bản git của tác giả, hãy dùng git pull để lấy code.'), 400
+    if not cfg['zip_url']:
+        return jsonify(ok=False, error='Chưa cài địa chỉ GitHub trong file update.json.'), 400
+    tmp = tempfile.mkdtemp(prefix='gpcld_upd_')
+    try:
+        try:
+            raw = fetch(cfg['zip_url'])
+            zipfile.ZipFile(io.BytesIO(raw)).extractall(tmp)
+        except Exception as e:
+            return jsonify(ok=False, error='Không tải được bản mới: %s' % e), 502
+        root = find_root(tmp)
+        if not root:
+            return jsonify(ok=False, error='Bản tải về không đúng cấu trúc của game, chưa thay gì cả.'), 400
+        new_info = read_path_json(os.path.join(root, 'VERSION.json'), {}) or {}
+        # 1) sao lưu code hiện tại (không gồm data/ và images/)
+        bdir = os.path.join(DATA, 'backup'); os.makedirs(bdir, exist_ok=True)
+        bname = os.path.join(bdir, 'code_%s_%s' % (loc.get('version', 'cu') or 'cu', time.strftime('%Y%m%d_%H%M%S')))
+        stage = tempfile.mkdtemp(prefix='gpcld_bak_')
+        for it in ('web', 'content', 'docs', 'server.py', 'VERSION.json', 'start.bat', 'start.command', 'README.txt'):
+            p = os.path.join(BASE, it)
+            if os.path.isdir(p): shutil.copytree(p, os.path.join(stage, it))
+            elif os.path.isfile(p): shutil.copy2(p, os.path.join(stage, it))
+        shutil.make_archive(bname, 'zip', stage); shutil.rmtree(stage, ignore_errors=True)
+        olds = sorted(f for f in os.listdir(bdir) if f.startswith('code_'))
+        for f in olds[:-5]:
+            os.remove(os.path.join(bdir, f))
+        # 2) thay web, content, docs; giữ nguyên data/ images/ update.json
+        server_changed = sha(os.path.join(root, 'server.py')) != sha(os.path.join(BASE, 'server.py'))
+        for it in ('web', 'content', 'docs'):
+            src, dst = os.path.join(root, it), os.path.join(BASE, it)
+            if os.path.isdir(src):
+                if os.path.isdir(dst): shutil.rmtree(dst)
+                shutil.copytree(src, dst)
+        for it in ('server.py', 'VERSION.json', 'start.bat', 'start.command', 'README.txt'):
+            src = os.path.join(root, it)
+            if os.path.isfile(src):
+                t = os.path.join(BASE, it + '.new'); shutil.copyfile(src, t); os.replace(t, os.path.join(BASE, it))
+        return jsonify(ok=True, version=new_info.get('version', ''), restart=server_changed, backup=os.path.basename(bname) + '.zip')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@app.get('/')
+def index():
+    return send_from_directory(WEB, 'index.html')
+
+
+@app.get('/<path:name>')
+def web(name):
+    return send_from_directory(WEB, name)
+
+
+if __name__ == '__main__':
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5050
+    print(f'Đang mở trình duyệt tại http://localhost:{port} (đừng đóng cửa sổ này khi đang chơi)')
+    threading.Timer(1.0, lambda: webbrowser.open(f'http://localhost:{port}')).start()
+    app.run(host='127.0.0.1', port=port)

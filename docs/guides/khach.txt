@@ -1,0 +1,9 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+KHÁCH ĐẶC BIỆT. Ví dụ: khach_la.png
+Ảnh biểu cảm: tên khách + 2 dấu gạch dưới + tên biểu cảm, ví dụ khach_la__vui.png, khach_la__buon.png.
+Biểu cảm được tạo trong Xưởng > Khách > Sửa hội thoại. Câu nào không chọn biểu cảm sẽ dùng ảnh khach_la.png.
+  khach_la   (Khách lạ (mẫu))

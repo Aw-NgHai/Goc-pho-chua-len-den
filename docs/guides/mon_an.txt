@@ -1,0 +1,11 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+MÓN ĂN. Ví dụ: xoi_nep_nuong.png
+  xoi_nep_nuong   (Xôi nếp nướng)
+  goi_cuon   (Gỏi cuốn)
+  mi_hoanh_thanh   (Mì hoành thánh)
+  tra_sua   (Trà sữa kem phô mai)
+  Món bạn tự thêm trong Xưởng có mã dạng mon_xxxxxx, mã hiện ở tab Xưởng.

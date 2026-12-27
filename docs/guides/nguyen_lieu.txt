@@ -1,0 +1,24 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+NGUYÊN LIỆU. Ví dụ: gao_nep.png
+  gao_nep   (Gạo nếp)
+  banh_trang   (Bánh tráng)
+  bun   (Bún)
+  mi   (Mì trứng)
+  thit   (Thịt heo)
+  tra_den   (Trà đen)
+  sua   (Sữa)
+  nuoc_rua_chen   (Nước rửa chén)
+  nuoc_lau   (Nước lau sàn)
+  tran_chau   (Trân châu)
+  kem_pho_mai   (Kem phô mai)
+  cai_thia   (Cải thìa)
+  hanh_la   (Hành lá)
+  rau_thom   (Rau thơm)
+  trung   (Trứng gà)
+  tom   (Tôm)
+  ca   (Cá)
+  Nguyên liệu bạn tự thêm có mã dạng nl_xxxxxx, mã hiện ở tab Xưởng.

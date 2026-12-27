@@ -1,0 +1,11 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+ĐỊA ĐIỂM (phòng trong nhà và ao câu). Ví dụ: bep.png
+  bep   (Bếp của bà)
+  san   (Sân vườn)
+  tiem   (Gian trước nhà)
+  phong_ba   (Phòng của bà)
+  ao_cau   (Ao câu)
