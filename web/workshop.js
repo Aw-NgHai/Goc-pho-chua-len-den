@@ -230,6 +230,7 @@ const Workshop = (() => {
     BASE, uid, loadCache, connect, apply, syncState,
     setDesc, rescan, saveGuest, deleteGuest, saveStory, deleteStory, saveWeather, deleteWeather, saveRecipe, deleteRecipe, saveItem, deleteItem, setImage, removeImage, exportJson, importJson,
     get data() { return data; },
+    imageSlots: () => Object.keys(Object.assign({}, mode === 'file' ? scanned : {}, data.images)),
     img: slot => (mode === 'file' ? (scanned[slot] || data.images[slot]) : data.images[slot]) || null,
     versionInfo: () => info, jget, jpost, rescan, reapply: () => { apply(); },
     desc: (slot, fallback) => (data.descs[slot] !== undefined ? data.descs[slot] : content && content.descs && content.descs[slot] !== undefined ? content.descs[slot] : fallback) || '',

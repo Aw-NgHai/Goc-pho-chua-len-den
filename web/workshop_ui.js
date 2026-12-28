@@ -166,11 +166,11 @@ function wsList() {
   }
   if (t === 'scene') {
     const sc = WS.scene, scKey = 'scene:' + sc.se + '_' + sc.w + '_' + sc.t;
-    const keys = Object.keys(Workshop.data.images).filter(k => k.indexOf('scene:') === 0);
+    const keys = Workshop.imageSlots().filter(k => k.indexOf('scene:') === 0 && Workshop.img(k)).sort();
     const scenes = keys.map(k => {
       const [se, w, tt] = k.slice(6).split('_');
       const wn = w === 'all' ? 'mọi thời tiết' : (Game.weatherInfo(w) || { name: w }).name.toLowerCase();
-      return '<div class="card"><img class="dish-img" src="' + esc(Workshop.img(k)) + '" alt="Cảnh"><p>' + (by(SEASONS, se) || { name: se }).name + ' · ' + wn + ' · ' + ((TIMES.find(x => x[0] === tt) || [0, tt])[1]).toLowerCase()
+      return '<div class="card"><img class="scene-thumb" src="' + esc(Workshop.img(k)) + '" alt="Cảnh"><p>' + (by(SEASONS, se) || { name: se }).name + ' · ' + wn + ' · ' + ((TIMES.find(x => x[0] === tt) || [0, tt])[1]).toLowerCase()
         + '</p><button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(k) + '">Xóa ảnh cảnh</button></div>';
     }).join('');
     return '<p class="lead">Chọn mùa, thời tiết và buổi rồi tải ảnh. "Mọi thời tiết" dùng cho các ngày chưa có ảnh riêng. Chưa có ảnh thì game dùng cảnh vẽ tạm.'
@@ -180,7 +180,7 @@ function wsList() {
       + '<select data-scene="w" aria-label="Thời tiết">' + opt('all', 'Mọi thời tiết', sc.w) + WEATHER.map(x => opt(x.id, x.name, sc.w)).join('') + '</select>'
       + '<select data-scene="t" aria-label="Buổi">' + TIMES.map(x => opt(x[0], x[1], sc.t)).join('') + '</select>'
       + upBtn('scene', 1400, 'Tải ảnh cho ô này') + '</div>'
-      + (Workshop.img(scKey) ? '<p class="empty">Ô này đã có ảnh, tải ảnh mới sẽ thay thế.</p>' : '') + '</div>'
+      + (Workshop.img(scKey) ? '<p class="empty">Ô này đã có ảnh, tải ảnh mới sẽ thay thế.</p><img class="scene-thumb" src="' + esc(Workshop.img(scKey)) + '" alt="Cảnh">' : '') + '</div>'
       + (scenes ? '<div class="grid">' + scenes + '</div>' : '');
   }
   return updExportCard() + '<div class="card form"><p>Sao chép toàn bộ món, nguyên liệu, mô tả và ảnh đã thêm để cất đi, hoặc dán dữ liệu cũ vào để khôi phục.</p>'
