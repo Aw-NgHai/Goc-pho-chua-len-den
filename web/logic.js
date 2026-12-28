@@ -73,7 +73,7 @@ const Game = (() => {
     return fired;
   }
   /* xong một sự kiện: áp các lựa chọn đã bấm, ghi nhớ lựa chọn, đánh dấu đã gặp khách. Trả về danh sách điều người chơi nhận được. */
-  function finishEvent(s, e, picks) {
+  function finishEvent(s, e, picks, endKey) {
     const sum = [], r = e.reward || {}, flags = [];
     (r.recipes || []).forEach(id => { const x = by(RECIPES, id); if (x) sum.push('Học được món: ' + x.name); });
     (r.items || []).forEach(id => { const x = by(ITEMS, id); if (x) sum.push('Có thêm nguyên liệu: ' + x.name); });
@@ -90,6 +90,8 @@ const Game = (() => {
       if (fx.flag) flags.push(fx.flag);
     });
     s.picks[e.id] = flags;
+    if (!s.album) s.album = [];
+    if (endKey && !s.album.some(a => a.e === e.id && a.k === endKey)) s.album.push({ e: e.id, k: endKey, d: s.day });
     const flow = evFlow(e), met = new Set(); if (e.guest) met.add(e.guest);
     Object.keys(flow.nodes).forEach(k => { const w = flow.nodes[k].who; if (w && w !== 'nv' && by(GUESTS, w)) met.add(w); });
     met.forEach(id => { s.guestsDone[id] = flags.length ? flags[flags.length - 1] : (s.guestsDone[id] || true); });
@@ -110,7 +112,7 @@ const Game = (() => {
       orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {},
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
-      name: '', log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
+      name: '', album: [], log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
     };
     s.today = freshToday(s);
     s.known = s.known.filter(id => !recipeGated(s, id));
@@ -154,6 +156,7 @@ const Game = (() => {
     if (!s.storyQueue) s.storyQueue = [];
     if (!s.unlockedItems) s.unlockedItems = [];
     if (!s.picks) s.picks = {};
+    if (!s.album) s.album = [];
     /* khách cũ đã gặp -> sự kiện tương ứng coi như đã xảy ra */
     Object.keys(s.guestsDone || {}).forEach(g => {
       const id = 'sk_' + g;

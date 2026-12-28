@@ -1,0 +1,8 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+ẢNH KỶ NIỆM CỦA SỰ KIỆN. Tên file: <mã sự kiện>__<khóa lối kết thúc>.png, ví dụ sk_abc123__n3.png hoặc sk_abc123__n1-c2.png
+Mỗi lối kết thúc của sự kiện có một ảnh riêng. Tạo trong Xưởng > Sự kiện > Sửa > Ảnh kỷ niệm, tên file hiện ngay dưới từng ảnh.
+Ảnh hiện ra khi sự kiện kết thúc ở lối đó và được cất vào tab Album.

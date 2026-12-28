@@ -37,12 +37,12 @@ function storyFormFrom(e) {
         return { text: c.text || '', next: c.next ? map[c.next] || '' : '', mood: fx.mood || 0, money: fx.money || 0, rep: fx.rep || 0, unlock: fx.unlock || '', flag: fx.flag || '' }; }) };
   });
   return { type: 'story', isNew: false, d: { id: e.id, title: e.title, guest: e.guest || '', time: e.time || 'any', when: (e.when || []).map(c => Object.assign({ f: '' }, c)),
-    bgs: (e.bgs || []).map(x => ({ id: x.id, name: x.name })), nodes,
+    bgs: (e.bgs || []).map(x => ({ id: x.id, name: x.name })), nodes, mem: Object.assign({}, e.memories || {}),
     reward: { recipes: (e.reward && e.reward.recipes || []).slice(), items: (e.reward && e.reward.items || []).slice(), mood: e.reward && e.reward.mood || 0, money: e.reward && e.reward.money || 0 } } };
 }
 const blankNode = who => ({ key: nextKey(), who: who || '', expr: '', bg: '', text: '', next: '', choices: [] });
 const blankChoice = () => ({ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', flag: '' });
-const newStoryForm = () => ({ type: 'story', isNew: true, d: { id: Workshop.uid('sk'), title: '', guest: '', time: 'any', when: [newCond('day')], bgs: [], nodes: [blankNode()], reward: { recipes: [], items: [], mood: 0, money: 0 } } });
+const newStoryForm = () => ({ type: 'story', isNew: true, d: { id: Workshop.uid('sk'), title: '', guest: '', time: 'any', when: [newCond('day')], bgs: [], mem: {}, nodes: [blankNode()], reward: { recipes: [], items: [], mood: 0, money: 0 } } });
 
 function condText(c) {
   const g = GUESTS.find(x => x.id === c.v), ev = STORY.find(x => x.id === c.v);
@@ -141,6 +141,29 @@ function nodeEdit(d, n, i) {
     + '<div class="row"><button class="btn small" data-act="wsevchoiceadd" data-i="' + i + '">Thêm lựa chọn</button>' + (i > 0 ? '<button class="btn small ghost" data-act="wsevnodedel" data-i="' + i + '">Xóa câu này</button>' : '') + '</div></div>';
 }
 
+/* các lối kết thúc của sự kiện đang sửa: câu cuối không có lựa chọn, hoặc lựa chọn kết thúc thẳng */
+function formEndings(d) {
+  const ids = d.nodes.map(n => n.key), out = [];
+  d.nodes.forEach((n, i) => {
+    const k = 'n' + (i + 1);
+    if (!n.choices.length) { if (!n.next || !ids.includes(n.next)) out.push({ key: k, label: 'Kết thúc sau câu số ' + (i + 1) }); }
+    else n.choices.forEach((c, j) => { if (!c.next || !ids.includes(c.next)) out.push({ key: k + '-c' + (j + 1), label: 'Kết thúc khi chọn "' + (String(c.text || '').trim() || 'lựa chọn ' + (j + 1)) + '" (câu số ' + (i + 1) + ')' }); });
+  });
+  return out;
+}
+function memBlock(d) {
+  const ends = formEndings(d);
+  const rows = ends.map(x => {
+    const slot = memSlot(d.id, x.key), cur = imgFor(slot);
+    return '<div class="expr-row">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '<div><b>' + esc(x.label) + '</b>'
+      + '<label>Mô tả ảnh kỷ niệm (gõ {ten} để chèn tên nhân vật)<textarea rows="2" data-mem="' + esc(x.key) + '">' + esc((d.mem && d.mem[x.key]) || '') + '</textarea></label>'
+      + '<span class="empty">tên file ảnh: ' + esc(d.id) + '__' + esc(x.key) + '.png</span><div class="row">' + upBtn(slot, 1600)
+      + (Workshop.img(slot) ? '<button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(slot) + '">' + (Workshop.status().mode === 'file' ? 'Xóa file ảnh' : 'Dùng ảnh gốc') + '</button>' : '') + '</div></div></div>';
+  }).join('');
+  return '<h3>Ảnh kỷ niệm</h3><p class="empty2">Mỗi lối kết thúc có một ảnh riêng, hiện ra khi sự kiện kết thúc ở lối đó rồi được cất vào tab Album. Lối nào không có ảnh và không có mô tả thì không vào Album. Ảnh gắn với số câu, nên nếu bạn xóa một câu ở giữa thì hãy kiểm tra lại ảnh.</p>'
+    + (rows || '<p class="empty2">Chưa có lối kết thúc nào.</p>');
+}
+
 function storyForm(f) {
   const d = f.d, r = d.reward;
   const chk = (kind, list) => '<div class="chk-list">' + list.map(x => '<label class="chk"><input type="checkbox" data-srk="' + kind + '" value="' + esc(x.id) + '"' + (r[kind].includes(x.id) ? ' checked' : '') + '> ' + esc(x.name) + '</label>').join('') + '</div>';
@@ -154,6 +177,7 @@ function storyForm(f) {
     + '<h3>Hội thoại</h3><p class="empty2">Câu đầu tiên là câu mở đầu. Câu có lựa chọn thì người chơi chọn để đi tiếp; câu không có lựa chọn thì hiện nút "Tiếp tục".</p>'
     + d.nodes.map((n, i) => nodeEdit(d, n, i)).join('')
     + '<button class="btn" data-act="wsevnodeadd">Thêm câu mới</button>'
+    + memBlock(d)
     + '<h3>Phần thưởng khi sự kiện xảy ra</h3><p class="empty2">Món và nguyên liệu được tích bên dưới sẽ bị khóa cho đến khi sự kiện này xảy ra.</p>'
     + '<b>Mở khóa món</b>' + chk('recipes', RECIPES) + '<b>Mở khóa nguyên liệu</b>' + chk('items', ITEMS)
     + '<div class="fxrow"><label>Chữa lành<input type="number" data-sr="mood" value="' + esc(r.mood) + '"></label><label>Tiền (' + U + ')<input type="number" data-sr="money" value="' + esc(r.money) + '"></label></div>'
@@ -206,6 +230,8 @@ async function saveStoryForm() {
   if (+d.reward.mood) rw.mood = Math.round(+d.reward.mood); if (+d.reward.money) rw.money = Math.round(+d.reward.money);
   const when = d.when.map(c => { const o = { t: c.t, v: ['room', 'guest', 'story'].includes(c.t) ? c.v : Math.round(+c.v) }; if (c.t === 'story' && c.f) o.f = c.f; return o; });
   const ev = { id: d.id, title, time: d.time || 'any', when, reward: rw, bgs: d.bgs.map(x => ({ id: x.id, name: String(x.name).trim() })), start: 'n1', nodes };
+  const mm = {}; formEndings(d).forEach(x => { const t = String((d.mem || {})[x.key] || '').trim(); if (t) mm[x.key] = t; });
+  if (Object.keys(mm).length) ev.memories = mm;
   if (d.guest) ev.guest = d.guest;
   try { await Workshop.saveStory(ev); Workshop.syncState(S); UI.form = null; toast('Đã lưu sự kiện ' + title + '.'); }
   catch (e) { toast(e.message || 'Không lưu được.', true); }
@@ -236,6 +262,7 @@ document.addEventListener('change', e => {
   const d = UI.form.d;
   if (t.dataset.sf) { d[t.dataset.sf] = t.value; if (t.dataset.sf === 'time') render(); save(); return; }
   if (t.dataset.sr) { d.reward[t.dataset.sr] = t.value === '' ? 0 : +t.value; save(); return; }
+  if (t.dataset.mem !== undefined) { if (!d.mem) d.mem = {}; d.mem[t.dataset.mem] = t.value; save(); return; }
   if (t.dataset.eb !== undefined) { d.bgs[+t.dataset.eb].name = t.value; save(); return; }
   if (t.dataset.en !== undefined) {
     const n = d.nodes[+t.dataset.en], f = t.dataset.enf; n[f] = t.value;

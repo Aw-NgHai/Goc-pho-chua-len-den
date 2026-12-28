@@ -163,7 +163,7 @@ function header() {
 }
 
 function tabs() {
-  const list = [['house', 'Nhà'], ['farm', 'Vườn và chuồng'], ['pond', 'Ao câu'], ['market', 'Chợ'], ['stock', 'Kho'], ['kitchen', 'Bếp'], ['shop', 'Tiệm'], ['book', 'Sổ công thức'], ['codex', 'Sổ tay'], ['journal', 'Nhật ký'], ['workshop', 'Xưởng']];
+  const list = [['house', 'Nhà'], ['farm', 'Vườn và chuồng'], ['pond', 'Ao câu'], ['market', 'Chợ'], ['stock', 'Kho'], ['kitchen', 'Bếp'], ['shop', 'Tiệm'], ['book', 'Sổ công thức'], ['codex', 'Sổ tay'], ['journal', 'Nhật ký'], ['album', 'Album'], ['workshop', 'Xưởng']];
   return '<nav class="tabs" role="tablist">' + list.map(([id, n]) => {
     let tip = '';
     if (id === 'farm' && S.plots.some(p => p && p.left === 0)) tip = '<span class="tip">chín</span>';
@@ -362,7 +362,12 @@ function modal() {
       : '<button class="btn coral big" data-act="evnext">Tiếp tục</button>';
     body = (bg ? '<img class="ev-bg" src="' + esc(bg) + '" alt="">' : '') + head + paras + ch;
   } else if (m.type === 'evresult') {
-    body = '<h2>' + esc(T(m.title)) + '</h2><p>' + m.list.map(g => '<span class="tag ok">' + esc(g) + '</span>').join(' ') + '</p><button class="btn coral big" data-act="evok">Tiếp tục</button>';
+    body = (m.mem ? memCard(m.mem, 'Ảnh kỷ niệm mới') : '<h2>' + esc(T(m.title)) + '</h2>')
+      + (m.list.length ? '<p>' + m.list.map(g => '<span class="tag ok">' + esc(g) + '</span>').join(' ') + '</p>' : '')
+      + (m.mem ? '<p class="empty">Ảnh đã được cất vào tab Album.</p>' : '') + '<button class="btn coral big" data-act="evok">Tiếp tục</button>';
+  } else if (m.type === 'memview') {
+    const a = S.album[m.i], e = a && by(STORY, a.e), mm = a && e && memInfo(e, a.k);
+    body = mm ? memCard(mm, e.title) + '<p class="empty">' + esc(memDate(a.d)) + '</p><button class="btn coral big" data-act="closemodal">Đóng</button>' : '<button class="btn coral big" data-act="closemodal">Đóng</button>';
   } else if (m.type === 'newday') {
     body = '<h2>Ngày ' + S.day + ' · ' + seasonOf().name + '</h2>' + m.notes.map(n => '<p>' + esc(n) + '</p>').join('')
       + '<button class="btn coral big" data-act="closemodal">Bắt đầu ngày mới</button>';
@@ -391,7 +396,7 @@ function afterEvents() {
 }
 function render() {
   popStory();
-  const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, codex: panelCodex, journal: panelJournal, workshop: panelWorkshop };
+  const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, codex: panelCodex, journal: panelJournal, album: panelAlbum, workshop: panelWorkshop };
   document.body.dataset.time = Game.timeOfDay(S);
   const main = S.sim ? panelSim() : panels[UI.tab]();
   $app.innerHTML = header() + sceneHtml() + (S.sim ? '' : tabs()) + '<div class="layout">' + main + side() + '</div>' + modal();
@@ -422,13 +427,14 @@ function doSleep() {
   UI.modal = { type: 'newday', notes: r.notes };
 }
 /* sang câu kế tiếp của sự kiện; hết câu thì kết thúc sự kiện */
-function evGo(m, e, next) {
+function evGo(m, e, next, endKey) {
   if (next && Game.evFlow(e).nodes[next]) { m.node = next; return; }
-  const list = Game.finishEvent(S, e, m.picks);
+  const list = Game.finishEvent(S, e, m.picks, endKey);
+  const mem = memInfo(e, endKey);
   S.storyQueue.shift();
   let end = false;
   if (S.ended && !S.flags.__endingShown) { S.flags.__endingShown = true; end = true; }
-  UI.modal = list.length ? { type: 'evresult', title: e.title, list, ending: end } : (end ? { type: 'ending' } : null);
+  UI.modal = (list.length || mem) ? { type: 'evresult', title: e.title, list, mem, ending: end } : (end ? { type: 'ending' } : null);
 }
 const handlers = {
   tab: d => { UI.tab = d.id; },
@@ -463,9 +469,9 @@ const handlers = {
   evchoice: d => {
     const m = UI.modal, e = by(STORY, m.id), node = Game.evFlow(e).nodes[m.node], c = node.choices[+d.i];
     if (c.fx) m.picks.push(c.fx);
-    evGo(m, e, c.next);
+    evGo(m, e, c.next, m.node + '-c' + (+d.i + 1));
   },
-  evnext: () => { const m = UI.modal, e = by(STORY, m.id); evGo(m, e, Game.evFlow(e).nodes[m.node].next); },
+  evnext: () => { const m = UI.modal, e = by(STORY, m.id); evGo(m, e, Game.evFlow(e).nodes[m.node].next, m.node); },
   evok: () => { UI.modal = UI.modal && UI.modal.ending ? { type: 'ending' } : null; },
   closemodal: () => { UI.modal = null; },
   reset: () => { UI.modal = { type: 'confirm' }; },
@@ -478,7 +484,7 @@ const handlers = {
   },
   resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = ''; UI.modal = { type: 'name', intro: false }; }
 };
-Object.assign(handlers, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
+Object.assign(handlers, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
 document.addEventListener('input', e => { if (e.target.id === 'nameinput') UI.nameDraft = e.target.value; });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameinput') { e.preventDefault(); const b = $app.querySelector('[data-act=setname]'); if (b) b.click(); } });
 document.addEventListener('click', e => { if (e.target.dataset && e.target.dataset.veil && UI.modal && UI.modal.type === 'detail') { UI.modal = null; render(); } });
