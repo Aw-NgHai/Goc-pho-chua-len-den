@@ -170,10 +170,10 @@ function wsList() {
     const scenes = keys.map(k => {
       const [se, w, tt] = k.slice(6).split('_');
       const wn = w === 'all' ? 'mọi thời tiết' : (Game.weatherInfo(w) || { name: w }).name.toLowerCase();
-      return '<div class="card"><img class="scene-thumb" src="' + esc(Workshop.img(k)) + '" alt="Cảnh"><p>' + (by(SEASONS, se) || { name: se }).name + ' · ' + wn + ' · ' + ((TIMES.find(x => x[0] === tt) || [0, tt])[1]).toLowerCase()
+      return '<div class="card scene-card" data-act="wsscenepick" data-slot="' + esc(k) + '" title="Bấm để xem thử ở khung cảnh phía trên"><img class="scene-thumb" src="' + esc(Workshop.img(k)) + '" alt="Cảnh"><p>' + (by(SEASONS, se) || { name: se }).name + ' · ' + wn + ' · ' + ((TIMES.find(x => x[0] === tt) || [0, tt])[1]).toLowerCase()
         + '</p><button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(k) + '">Xóa ảnh cảnh</button></div>';
     }).join('');
-    return '<p class="lead">Chọn mùa, thời tiết và buổi rồi tải ảnh. "Mọi thời tiết" dùng cho các ngày chưa có ảnh riêng. Chưa có ảnh thì game dùng cảnh vẽ tạm.'
+    return '<p class="lead">Chọn mùa, thời tiết và buổi rồi tải ảnh; khung cảnh ở trên cùng sẽ hiện thử đúng ô bạn chọn để canh kích thước. Bấm vào một ảnh đã tải để xem nó ở khung đó. "Mọi thời tiết" dùng cho các ngày chưa có ảnh riêng. Chưa có ảnh thì game dùng cảnh vẽ tạm.'
       + (st.mode === 'file' ? ' Ảnh cũng có thể chép thẳng vào images/canh_nen/.' : '') + '</p>'
       + '<div class="card form"><div class="row">'
       + '<select data-scene="se" aria-label="Mùa">' + SEASONS.map(s => opt(s.id, s.name, sc.se)).join('') + '</select>'
@@ -240,6 +240,7 @@ async function saveItemForm() {
 }
 
 const WS_HANDLERS = {
+  wsscenepick: d => { const [se, w, tt] = String(d.slot).slice(6).split('_'); WS.scene = { se, w, t: tt }; window.scrollTo({ top: 0, behavior: 'smooth' }); },
   wsrecipenew: () => { UI.form = newRecipeForm(); },
   wsrecipeedit: d => { UI.form = recipeFormFrom(by(RECIPES, d.id)); },
   wsrecipedel: async d => { try { await Workshop.deleteRecipe(d.id); toast('Đã cập nhật.'); } catch (e) { toast(e.message, true); } },

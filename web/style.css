@@ -248,3 +248,4 @@ table.stock tr.zero td:first-child { opacity: .7; }
 .scene.has-img { height: auto; }
 .scene.has-img .scene-img { height: auto; object-fit: contain; }
 .scene-thumb { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 10px; background: #fff8e6; margin: 6px 0; }
+.scene-card { cursor: pointer; }

@@ -113,6 +113,16 @@ function sceneSvg(se, wid, time, hyg) {
   return o + '</svg>';
 }
 function sceneHtml() {
+  /* đang ở tab Xưởng > Khung cảnh nền: khung cảnh phía trên hiện thử đúng ô đang chọn để canh kích thước */
+  const preview = UI.tab === 'workshop' && !UI.form && typeof WS !== 'undefined' && WS.tab === 'scene';
+  if (preview) {
+    const sc = WS.scene, wid = sc.w === 'all' ? S.weather : sc.w, key = sc.se + '_' + sc.w + '_' + sc.t;
+    const img = Workshop.img('scene:' + key) || Workshop.img('scene:' + sc.se + '_all_' + sc.t) || SCENE_IMAGES[sc.se + '_' + wid + '_' + sc.t];
+    const own = !!Workshop.img('scene:' + key), tm = (TIMES.find(x => x[0] === sc.t) || [0, sc.t])[1];
+    return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + sc.t + '">'
+      + (img ? '<img class="scene-img" src="' + esc(img) + '" alt="Cảnh xem thử">' : sceneSvg(sc.se, wid, sc.t, S.hygiene))
+      + '<div class="scene-tag">Xem thử: ' + (by(SEASONS, sc.se) || { name: sc.se }).name + ' · ' + (sc.w === 'all' ? 'mọi thời tiết' : wName(sc.w)) + ' · ' + tm.toLowerCase() + (own ? '' : img ? ' (đang dùng ảnh dự phòng)' : ' (chưa có ảnh, cảnh vẽ tạm)') + '</div></div>';
+  }
   const se = seasonOf().id, time = Game.timeOfDay(S);
   const key = se + '_' + S.weather + '_' + time;
   const clockTxt = Game.clockLabel(S);
