@@ -309,8 +309,8 @@ function panelSim() {
     + '<div class="row"><span class="tag ok">Phục vụ ' + sim.served + '</span><span class="tag no">Bỏ về ' + sim.left + '</span><span class="tag">Thu ' + sim.income + ' ' + U + '</span>'
     + '<span class="tag">Chén sạch ' + Game.cleanWare(S) + '</span><span class="tag">Vệ sinh ' + Math.round(S.hygiene) + '</span><span class="tag in">Khách dự kiến: ' + d.label + '</span></div>'
     + (sim.done
-      ? '<button class="btn coral big" data-act="simdone">' + (sim.guest ? 'Có người bước vào...' : 'Xong, sang giai đoạn dọn dẹp') + '</button>'
-      : '<div class="row"><button class="btn ' + (UI.speed === 3 ? 'leaf' : 'ghost') + '" data-act="speed">Tua nhanh ×3</button><button class="btn ghost" data-act="skipsim">Bỏ qua tới cuối</button></div>')
+      ? '<button class="btn coral big" data-act="simdone">' + 'Xong, sang giai đoạn dọn dẹp' + '</button>'
+      : sim.wait ? '<p class="empty2">Có chuyện xảy ra trong tiệm...</p>' : '<div class="row"><button class="btn ' + (UI.speed === 3 ? 'leaf' : 'ghost') + '" data-act="speed">Tua nhanh ×3</button><button class="btn ghost" data-act="skipsim">Bỏ qua tới cuối</button></div>')
     + '<ul class="events" aria-live="polite">' + ev + '</ul></div></section>';
 }
 
@@ -338,23 +338,21 @@ function modal() {
     body = '<h2>' + esc(GAME_TITLE) + '</h2><p>Một cô gái trở về căn nhà cũ của bà. Bạn muốn gọi cô ấy là gì?</p>'
       + '<label class="namebox">Tên nhân vật<input id="nameinput" type="text" maxlength="20" value="' + esc(UI.nameDraft) + '" autocomplete="off" placeholder="Nhập tên, tối đa 20 ký tự"></label>'
       + '<p class="empty">Tên được đặt một lần và dùng cho cả câu chuyện.</p><button class="btn coral big" data-act="setname">Bắt đầu</button>';
-  } else if (m.type === 'guest') {
-    const g = m.guest, node = g.nodes[m.node];
-    body = '<div class="speaker">' + pic(guestPic(g, node.expr), g.name) + '<h2>' + esc(g.name) + '</h2></div><p>' + esc(T(node.text)) + '</p>'
-      + node.choices.map((c, i) => '<button class="btn choice" data-act="choice" data-i="' + i + '">' + esc(c.text) + '</button>').join('');
-  } else if (m.type === 'guestend') {
-    body = (m.guest ? '<div class="speaker">' + pic(guestPic(m.guest, m.expr), m.guest.name) + '<h2>' + esc(m.guest.name) + '</h2></div>' : '')
-      + '<p>' + esc(T(m.text || 'Cuộc trò chuyện kết thúc.')) + '</p><button class="btn coral big" data-act="closemodal">Tiếp tục</button>';
   } else if (m.type === 'update') {
     body = updModal();
-  } else if (m.type === 'story') {
-    const e = by(STORY, m.id) || { title: '', text: '' }, r = e.reward || {}, got = [];
-    (r.recipes || []).forEach(id => { const x = by(RECIPES, id); if (x) got.push('Học được món: ' + x.name); });
-    (r.items || []).forEach(id => { const x = by(ITEMS, id); if (x) got.push('Có thêm nguyên liệu: ' + x.name); });
-    if (r.mood) got.push('Chữa lành ' + (r.mood > 0 ? '+' : '') + r.mood); if (r.money) got.push('Tiền ' + (r.money > 0 ? '+' : '') + r.money + ' ' + U);
-    body = '<h2>' + esc(T(e.title)) + '</h2>' + String(T(e.text)).split(/\n+/).filter(Boolean).map(t => '<p>' + esc(t) + '</p>').join('')
-      + (got.length ? '<p>' + got.map(g => '<span class="tag ok">' + esc(g) + '</span>').join(' ') + '</p>' : '')
-      + '<button class="btn coral big" data-act="storyok">Tiếp tục</button>';
+  } else if (m.type === 'event') {
+    const e = by(STORY, m.id) || { title: '' }, node = Game.evFlow(e).nodes[m.node] || { text: '', choices: [] };
+    const who = node.who, g = who && who !== 'nv' ? by(GUESTS, who) : null;
+    const bg = node.bg ? imgFor('event:' + e.id + '__' + node.bg) : '';
+    const paras = String(T(node.text || '')).split(/\n+/).filter(Boolean).map(t => '<p>' + esc(t) + '</p>').join('');
+    const head = g ? '<div class="speaker">' + pic(guestPic(g, node.expr), g.name) + '<h2>' + esc(g.name) + '</h2></div>'
+      : who === 'nv' ? '<h2 class="ev-who">' + esc(S.name || DEFAULT_NAME) + '</h2>' : '<h2 class="ev-title">' + esc(T(e.title)) + '</h2>';
+    const ch = (node.choices || []).length
+      ? node.choices.map((c, i) => '<button class="btn choice" data-act="evchoice" data-i="' + i + '">' + esc(T(c.text)) + '</button>').join('')
+      : '<button class="btn coral big" data-act="evnext">Tiếp tục</button>';
+    body = (bg ? '<img class="ev-bg" src="' + esc(bg) + '" alt="">' : '') + head + paras + ch;
+  } else if (m.type === 'evresult') {
+    body = '<h2>' + esc(T(m.title)) + '</h2><p>' + m.list.map(g => '<span class="tag ok">' + esc(g) + '</span>').join(' ') + '</p><button class="btn coral big" data-act="evok">Tiếp tục</button>';
   } else if (m.type === 'newday') {
     body = '<h2>Ngày ' + S.day + ' · ' + seasonOf().name + '</h2>' + m.notes.map(n => '<p>' + esc(n) + '</p>').join('')
       + '<button class="btn coral big" data-act="closemodal">Bắt đầu ngày mới</button>';
@@ -368,10 +366,21 @@ function modal() {
 }
 
 /* ---------- vẽ toàn bộ ---------- */
+/* hàng đợi sự kiện: hiện khi không có hộp thoại nào và không đang chạy phục vụ (trừ lúc phục vụ đang chờ sự kiện) */
+function popStory() {
+  if (UI.modal || (S.sim && !S.sim.wait)) return;
+  while (S.storyQueue && S.storyQueue.length && !by(STORY, S.storyQueue[0])) S.storyQueue.shift();
+  if (S.storyQueue && S.storyQueue.length) UI.modal = { type: 'event', id: S.storyQueue[0], node: Game.evFlow(by(STORY, S.storyQueue[0])).start, picks: [] };
+  else afterEvents();
+}
+/* hết hàng đợi: cho phục vụ chạy tiếp, hoặc đi ngủ nếu đang chờ sự kiện cuối ngày */
+function afterEvents() {
+  if (S.storyQueue.length || UI.modal) return;
+  if (S.sim && S.sim.wait) { S.sim.wait = false; simLoop(); }
+  if (UI.sleepAfter) { UI.sleepAfter = false; doSleep(); }
+}
 function render() {
-  if (!UI.modal && !S.sim && S.storyQueue && S.storyQueue.length) {
-    if (by(STORY, S.storyQueue[0])) UI.modal = { type: 'story', id: S.storyQueue[0] }; else S.storyQueue.shift();
-  }
+  popStory();
   const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, codex: panelCodex, journal: panelJournal, workshop: panelWorkshop };
   document.body.dataset.time = Game.timeOfDay(S);
   const main = S.sim ? panelSim() : panels[UI.tab]();
@@ -387,7 +396,7 @@ function render() {
 let simTimer = 0;
 function simLoop() {
   clearTimeout(simTimer);
-  if (!S || S.phase !== 1 || !S.sim || S.sim.done) return;
+  if (!S || S.phase !== 1 || !S.sim || S.sim.done || S.sim.wait) return;
   simTimer = setTimeout(() => { Game.simStep(S); save(); render(); simLoop(); }, UI.speed === 3 ? 350 : 1100);
 }
 
@@ -396,6 +405,20 @@ function result(r) {
   if (!r) return;
   toast(r.msg, !r.ok);
   if (r.ok && S.ended && !S.flags.__endingShown) { S.flags.__endingShown = true; UI.modal = { type: 'ending' }; }
+}
+function doSleep() {
+  const r = Game.endDay(S);
+  if (!r.ok) return toast(r.msg, true);
+  UI.modal = { type: 'newday', notes: r.notes };
+}
+/* sang câu kế tiếp của sự kiện; hết câu thì kết thúc sự kiện */
+function evGo(m, e, next) {
+  if (next && Game.evFlow(e).nodes[next]) { m.node = next; return; }
+  const list = Game.finishEvent(S, e, m.picks);
+  S.storyQueue.shift();
+  let end = false;
+  if (S.ended && !S.flags.__endingShown) { S.flags.__endingShown = true; end = true; }
+  UI.modal = list.length ? { type: 'evresult', title: e.title, list, ending: end } : (end ? { type: 'ending' } : null);
 }
 const handlers = {
   tab: d => { UI.tab = d.id; },
@@ -417,27 +440,24 @@ const handlers = {
     UI.tab = 'shop'; simLoop();
   },
   speed: () => { UI.speed = UI.speed === 3 ? 1 : 3; simLoop(); },
-  skipsim: () => { while (S.sim && !S.sim.done) Game.simStep(S); },
+  skipsim: () => { while (S.sim && !S.sim.done && !S.sim.wait) Game.simStep(S); },
   simdone: () => {
-    const g = S.sim.guest ? by(GUESTS, S.sim.guest) : null; Game.finishSim(S);
+    Game.finishSim(S);
     UI.tab = 'shop';
-    UI.modal = g ? { type: 'guest', guest: g, node: g.start } : null;
-    if (!g) toast('Giờ dọn dẹp: rửa chén, lau tiệm rồi đi ngủ.');
+    toast('Giờ dọn dẹp: rửa chén, lau tiệm rồi đi ngủ.');
   },
   sleep: () => {
-    const r = Game.endDay(S);
-    if (!r.ok) return toast(r.msg, true);
-    UI.modal = { type: 'newday', notes: r.notes };
+    if (S.phase !== 1 && Game.beforeSleep(S).length) { UI.sleepAfter = true; return; }
+    doSleep();
   },
-  choice: d => {
-    const m = UI.modal, c = m.guest.nodes[m.node].choices[+d.i];
-    if (c.next) { m.node = c.next; return; }
-    const flag = c.fx && c.fx.flag, expr = (flag && m.guest.endExpr && m.guest.endExpr[flag]) || m.guest.nodes[m.node].expr || '';
-    const text = Game.finishGuest(S, m.guest, c.fx);
-    UI.modal = { type: 'guestend', text, guest: m.guest, expr };
+  evchoice: d => {
+    const m = UI.modal, e = by(STORY, m.id), node = Game.evFlow(e).nodes[m.node], c = node.choices[+d.i];
+    if (c.fx) m.picks.push(c.fx);
+    evGo(m, e, c.next);
   },
+  evnext: () => { const m = UI.modal, e = by(STORY, m.id); evGo(m, e, Game.evFlow(e).nodes[m.node].next); },
+  evok: () => { UI.modal = UI.modal && UI.modal.ending ? { type: 'ending' } : null; },
   closemodal: () => { UI.modal = null; },
-  storyok: () => { S.storyQueue.shift(); UI.modal = null; },
   reset: () => { UI.modal = { type: 'confirm' }; },
   setname: () => {
     const el = document.getElementById('nameinput');
@@ -462,14 +482,15 @@ document.addEventListener('click', e => {
 
 function start(data) {
   const st = (data && data.s) || loadLocal();
+  Workshop.loadCache();
   S = st && st.v === 2 ? Game.migrate(st) : Game.newState();
   if (data && data.form) UI.form = data.form;
   if (data && data.tab) UI.tab = data.tab;
-  Workshop.loadCache(); Workshop.syncState(S);
+  Workshop.syncState(S);
   if (!S.name) UI.modal = { type: 'name', intro: !S.introSeen };
   else if (!S.introSeen) { UI.modal = { type: 'intro' }; S.introSeen = true; }
   render(); save(); simLoop();
-  Workshop.connect().then(changed => { if (changed) { Workshop.syncState(S); save(); render(); } if (updFile()) updCheck(true); });
+  Workshop.connect().then(changed => { if (changed) { Game.migrate(S); Workshop.syncState(S); save(); render(); } if (updFile()) updCheck(true); });
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start);

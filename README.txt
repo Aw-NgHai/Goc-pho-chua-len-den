@@ -8,7 +8,7 @@ Dữ liệu nằm ngay trong thư mục này:
   data/save.json       tiến trình chơi (xóa file này để chơi lại từ đầu)
   data/workshop.json   món, nguyên liệu, mô tả bạn thêm hoặc sửa trong tab Xưởng
   images/              ảnh, chia theo loại:
-      mon_an/ nguyen_lieu/ khach/ dia_diem/ canh_nen/
+      mon_an/ nguyen_lieu/ khach/ dia_diem/ canh_nen/ su_kien/
     Mỗi thư mục có HUONG_DAN.txt nói rõ tên file cần đặt.
 Sao lưu: chép cả hai thư mục data và images.
 Nâng cấp game: chép đè thư mục web và file server.py, giữ nguyên data và images.

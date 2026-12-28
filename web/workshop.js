@@ -15,9 +15,30 @@ const Workshop = (() => {
 
   const Workshop_isBase = id => BASE.recipes.some(r => r.id === id);
   const uid = p => p + '_' + Math.random().toString(36).slice(2, 8);
+  /* khách cũ có hội thoại riêng -> chuyển thành sự kiện "sk_<mã khách>"; khách chỉ còn là nhân vật (tên, ảnh, biểu cảm) */
+  function guestToEvent(g) {
+    const nodes = {}, keys = Object.keys(g.nodes || {});
+    keys.forEach(k => { const n = g.nodes[k]; nodes[k] = { who: g.id, text: n.text || '', choices: [] }; if (n.expr) nodes[k].expr = n.expr; });
+    keys.forEach(k => (g.nodes[k].choices || []).forEach(c => {
+      const ch = { text: c.text || '' }, fx = c.fx ? Object.assign({}, c.fx) : null;
+      if (c.next && nodes[c.next]) ch.next = c.next;
+      else {
+        const flag = fx && fx.flag, et = flag && g.end ? g.end[flag] : '';
+        if (et) { const ek = 'e_' + k + '_' + nodes[k].choices.length; nodes[ek] = { who: '', text: et, choices: [] }; if (g.endExpr && g.endExpr[flag]) { nodes[ek].who = g.id; nodes[ek].expr = g.endExpr[flag]; } ch.next = ek; }
+      }
+      if (fx && Object.keys(fx).length) ch.fx = fx;
+      nodes[k].choices.push(ch);
+    }));
+    return { id: 'sk_' + g.id, title: 'Gặp ' + (g.name || g.id), guest: g.id, time: 'service', when: [{ t: 'day', v: Math.max(1, +g.minDay || 1) }, { t: 'served', v: 1 }], reward: {}, bgs: [], start: nodes[g.start] ? g.start : keys[0], nodes };
+  }
   const normalize = d => {
     const o = blank();
     if (d && typeof d === 'object') for (const k of ['recipes', 'items', 'crops', 'guests', 'story', 'weather']) if (Array.isArray(d[k])) o[k] = d[k];
+    o.guests = o.guests.map(g => {
+      if (!g || !g.nodes) return g;
+      if (!o.story.some(e => e.id === 'sk_' + g.id)) o.story.push(guestToEvent(g));
+      const c = Object.assign({}, g); ['nodes', 'start', 'end', 'endExpr', 'minDay'].forEach(k => delete c[k]); return c;
+    });
     if (d && d.images && typeof d.images === 'object') o.images = d.images;
     if (d && d.descs && typeof d.descs === 'object') o.descs = d.descs;
     return o;

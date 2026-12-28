@@ -135,32 +135,7 @@ const BOOKS = [
    Bạn vẽ khách rồi điền img. Mỗi lựa chọn: text, next (id nút kế, null = kết thúc),
    fx = hiệu ứng: mood, money, rep, unlock (id món), flag (tên route). */
 const GUESTS = [
-  {
-    id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, minDay: 3, start: 'n1',
-    nodes: {
-      n1: { text: 'Quán nhỏ mà thơm quá. Cháu là người mới về à? Trông cháu mệt lắm đấy.',
-        choices: [
-          { text: 'Dạ, cháu về đây để nghỉ ngơi một thời gian.', next: 'nA' },
-          { text: 'Dạ, cháu chỉ đang trốn thôi ạ...', next: 'nB' }
-        ] },
-      nA: { text: 'Nghỉ ngơi là phải rồi. Cô có công thức mì hoành thánh của nhà, cháu muốn học không?',
-        choices: [
-          { text: 'Cháu muốn học ạ.', next: null, fx: { unlock: 'mi_hoanh_thanh', mood: 8, flag: 'coi_mo' } },
-          { text: 'Để khi nào cháu thấy khỏe hơn ạ.', next: null, fx: { unlock: 'mi_hoanh_thanh', mood: 5, flag: 'cham_rai' } }
-        ] },
-      nB: { text: 'Trốn cũng không sao. Có lúc phải dừng lại thì mới đi tiếp được.',
-        choices: [
-          { text: 'Vâng... cháu cũng hy vọng vậy.', next: null, fx: { unlock: 'mi_hoanh_thanh', mood: 6, flag: 'that_long' } },
-          { text: 'Cháu chưa muốn nói chuyện này.', next: null, fx: { mood: -2, flag: 'khep_kin' } }
-        ] }
-    },
-    end: {
-      coi_mo:   'Vị khách mỉm cười, viết công thức lên tờ giấy nhỏ. {ten} học thêm món Mì hoành thánh.',
-      cham_rai: 'Vị khách gật đầu, vẫn để lại công thức cho {ten}. Mì hoành thánh đã vào sổ.',
-      that_long:'Vị khách vỗ nhẹ vai {ten} rồi để lại công thức. Mì hoành thánh đã vào sổ.',
-      khep_kin: 'Vị khách im lặng, trả tiền rồi đi. Có lẽ lần sau sẽ khác.'
-    }
-  }
+  { id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, exprs: [] }
 ];
 
 const INTRO = [
@@ -171,4 +146,21 @@ const INTRO = [
 
 /* Cốt truyện: danh sách sự kiện do người dùng tạo trong Xưởng. Mặc định trống.
    { id, title, text, when:[{t:'day'|'room'|'guest'|'mood'|'rep'|'served'|'story', v, f}], reward:{recipes:[], items:[], mood, money} } */
-const STORY = [];
+const STORY = [
+  /* Sự kiện mẫu: gặp vị khách lạ giữa buổi phục vụ. Mỗi sự kiện là một cảnh nhiều câu thoại.
+     who: '' (lời kể) | 'nv' (nhân vật chính) | mã khách; next: câu kế tiếp khi câu không có lựa chọn; fx.flag: ghi nhớ lựa chọn */
+  { id: 'sk_khach_la', title: 'Vị khách lạ', guest: 'khach_la', time: 'service', when: [{ t: 'day', v: 3 }, { t: 'served', v: 1 }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: 'khach_la', text: 'Quán nhỏ mà thơm quá. Cháu là người mới về à? Trông cháu mệt lắm đấy.', choices: [
+      { text: 'Dạ, cháu về đây để nghỉ ngơi một thời gian.', next: 'nA' },
+      { text: 'Dạ, cháu chỉ đang trốn thôi ạ...', next: 'nB' }] },
+    nA: { who: 'khach_la', text: 'Nghỉ ngơi là phải rồi. Cô có công thức mì hoành thánh của nhà, cháu muốn học không?', choices: [
+      { text: 'Cháu muốn học ạ.', next: 'e_coi_mo', fx: { unlock: 'mi_hoanh_thanh', mood: 8, flag: 'coi_mo' } },
+      { text: 'Để khi nào cháu thấy khỏe hơn ạ.', next: 'e_cham_rai', fx: { unlock: 'mi_hoanh_thanh', mood: 5, flag: 'cham_rai' } }] },
+    nB: { who: 'khach_la', text: 'Trốn cũng không sao. Có lúc phải dừng lại thì mới đi tiếp được.', choices: [
+      { text: 'Vâng... cháu cũng hy vọng vậy.', next: 'e_that_long', fx: { unlock: 'mi_hoanh_thanh', mood: 6, flag: 'that_long' } },
+      { text: 'Cháu chưa muốn nói chuyện này.', next: 'e_khep_kin', fx: { mood: -2, flag: 'khep_kin' } }] },
+    e_coi_mo: { who: '', text: 'Vị khách mỉm cười, viết công thức lên tờ giấy nhỏ. {ten} học thêm món Mì hoành thánh.', choices: [] },
+    e_cham_rai: { who: '', text: 'Vị khách gật đầu, vẫn để lại công thức cho {ten}. Mì hoành thánh đã vào sổ.', choices: [] },
+    e_that_long: { who: '', text: 'Vị khách vỗ nhẹ vai {ten} rồi để lại công thức. Mì hoành thánh đã vào sổ.', choices: [] },
+    e_khep_kin: { who: '', text: 'Vị khách im lặng, trả tiền rồi đi. Có lẽ lần sau sẽ khác.', choices: [] } } }
+];

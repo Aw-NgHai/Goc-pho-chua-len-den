@@ -1,0 +1,8 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+ẢNH NỀN CỦA SỰ KIỆN. Tên file: <mã sự kiện>__<tên ảnh nền>.png, ví dụ sk_abc123__bep_toi.png
+Ảnh nền được tạo trong Xưởng > Sự kiện > Sửa > Ảnh nền của sự kiện, mã sự kiện hiện ở dòng của sự kiện.
+Trong sự kiện, mỗi câu thoại có thể chọn một ảnh nền, ảnh hiện phía trên khung thoại.

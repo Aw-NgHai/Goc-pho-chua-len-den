@@ -49,15 +49,9 @@ function recipeForm(f) {
 let gKey = 0;
 const nextKey = () => 'k' + (++gKey);
 function guestFormFrom(g) {
-  const keys = Object.keys(g.nodes), order = [g.start].concat(keys.filter(k => k !== g.start)), map = {};
-  order.forEach(k => { map[k] = nextKey(); });
-  return { type: 'guest', isNew: false, d: { id: g.id, name: g.name, alias: g.alias || '', minDay: g.minDay, exprs: (g.exprs || []).map(x => ({ id: x.id, name: x.name })), nodes: order.map(k => ({ key: map[k], text: g.nodes[k].text, expr: g.nodes[k].expr || '',
-    choices: g.nodes[k].choices.map(c => { const fx = c.fx || {};
-      return { text: c.text, next: c.next ? map[c.next] || '' : '', mood: fx.mood || 0, money: fx.money || 0, rep: fx.rep || 0, unlock: fx.unlock || '', endText: fx.flag && g.end ? (g.end[fx.flag] || '') : '', endExpr: fx.flag && g.endExpr ? (g.endExpr[fx.flag] || '') : '' }; }) })) } };
+  return { type: 'guest', isNew: false, d: { id: g.id, name: g.name, alias: g.alias || '', exprs: (g.exprs || []).map(x => ({ id: x.id, name: x.name })) } };
 }
-function newGuestForm() {
-  return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', minDay: 3, exprs: [], nodes: [{ key: nextKey(), text: '', expr: '', choices: [{ text: '', next: '', mood: 5, money: 0, rep: 0, unlock: '', endText: '', endExpr: '' }] }] } };
-}
+function newGuestForm() { return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', exprs: [] } }; }
 const exprSel = (d, attrs, cur) => '<select ' + attrs + '>' + opt('', 'Ảnh mặc định', cur) + d.exprs.map(x => opt(x.id, x.name, cur)).join('') + '</select>';
 const EXPR_QUICK = ['Bình thường', 'Vui', 'Buồn', 'Ngạc nhiên', 'Giận', 'Ngại ngùng'];
 const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
@@ -71,38 +65,17 @@ function exprBlock(d) {
       + '<button class="btn small ghost" data-act="wsexprdel" data-i="' + i + '">Bỏ biểu cảm</button></div></div></div>';
   }).join('');
   const quick = EXPR_QUICK.filter(n => !d.exprs.some(x => x.id === slug(n))).map(n => '<button class="btn small ghost" data-act="wsexpradd" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('');
-  return '<h3>Biểu cảm của khách</h3><p class="empty2">Mỗi biểu cảm là một ảnh. Sau đó chọn biểu cảm cho từng câu khách nói và từng lời kết ở phần Hội thoại bên dưới. Câu nào để "Ảnh mặc định" thì dùng ảnh khách ở trên.</p>'
+  return '<h3>Biểu cảm của khách</h3><p class="empty2">Mỗi biểu cảm là một ảnh. Sau đó chọn biểu cảm cho từng câu khách nói trong tab Sự kiện. Câu nào để "Ảnh mặc định" thì dùng ảnh khách ở trên.</p>'
     + rows + '<div class="row">' + quick + '<input type="text" id="exprname" placeholder="Tên biểu cảm khác" maxlength="20"><button class="btn small" data-act="wsexpradd">Thêm</button></div>';
 }
 function guestForm(f) {
-  const d = f.d, label = k => 'Câu số ' + (d.nodes.findIndex(n => n.key === k) + 1);
-  const nodes = d.nodes.map((n, i) => {
-    const choices = n.choices.map((c, j) => {
-      const id = i + '.' + j, end = !c.next;
-      return '<div class="choice-edit"><label>Lựa chọn của người chơi<input type="text" data-gc="' + id + '" data-gcf="text" value="' + esc(c.text) + '"></label>'
-        + '<label>Sau lựa chọn này<select data-gc="' + id + '" data-gcf="next">' + opt('', 'Kết thúc cuộc trò chuyện', c.next) + d.nodes.filter(x => x.key !== n.key).map(x => opt(x.key, 'Sang ' + label(x.key).toLowerCase(), c.next)).join('') + '</select></label>'
-        + (end ? '<div class="fxrow"><label>Chữa lành' + '<input type="number" data-gc="' + id + '" data-gcf="mood" value="' + esc(c.mood) + '"></label>'
-          + '<label>Tiền (' + U + ')<input type="number" data-gc="' + id + '" data-gcf="money" value="' + esc(c.money) + '"></label>'
-          + '<label>Danh tiếng<input type="number" data-gc="' + id + '" data-gcf="rep" value="' + esc(c.rep) + '"></label>'
-          + '<label>Dạy món<select data-gc="' + id + '" data-gcf="unlock">' + opt('', 'Không dạy món nào', c.unlock) + RECIPES.map(r => opt(r.id, r.name, c.unlock)).join('') + '</select></label></div>'
-          + '<label>Lời kết (hiện sau khi chọn)<textarea rows="2" data-gc="' + id + '" data-gcf="endText">' + esc(c.endText) + '</textarea></label>'
-          + (d.exprs.length ? '<label>Biểu cảm ở lời kết' + exprSel(d, 'data-gc="' + id + '" data-gcf="endExpr"', c.endExpr) + '</label>' : '') : '')
-        + (n.choices.length > 1 ? '<button class="btn small ghost" data-act="wschoicedel" data-i="' + i + '" data-j="' + j + '">Bỏ lựa chọn này</button>' : '') + '</div>';
-    }).join('');
-    return '<div class="node-edit"><h3>' + label(n.key) + (i === 0 ? ' (mở đầu)' : '') + '</h3>'
-      + '<label>Khách nói<textarea rows="2" data-gn="' + i + '" data-gnf="text">' + esc(n.text) + '</textarea></label>'
-      + (d.exprs.length ? '<label>Biểu cảm khi nói câu này' + exprSel(d, 'data-gn="' + i + '" data-gnf="expr"', n.expr) + '</label>' : '') + choices
-      + '<div class="row"><button class="btn small" data-act="wschoiceadd" data-i="' + i + '">Thêm lựa chọn</button>' + (i > 0 ? '<button class="btn small ghost" data-act="wsnodedel" data-i="' + i + '">Xóa câu này</button>' : '') + '</div></div>';
-  }).join('');
-  return '<section class="panel"><h2>' + (f.isNew ? 'Thêm khách đặc biệt' : 'Sửa khách: ' + esc(d.name)) + '</h2><div class="card form">'
-    + '<label>Tên khách<input type="text" data-f="name" value="' + esc(d.name) + '"></label>'
-    + '<label>Tên khi chưa gặp (hiện trong Sổ tay cho đến khi gặp, để trống thì hiện ???)<input type="text" data-f="alias" maxlength="30" value="' + esc(d.alias) + '" placeholder="Ví dụ: Vị khách bí ẩn"></label>'
-    + '<label>Xuất hiện từ ngày' + numIn('minDay', d.minDay, 1) + '</label>'
-    + '<p class="empty2">Khách xuất hiện sau buổi phục vụ có khách, mỗi ngày tối đa một vị, theo thứ tự trong danh sách. Gõ {ten} để chèn tên nhân vật. Mô tả khách điền ở dòng của khách sau khi lưu.</p>'
+  const d = f.d;
+  return '<section class="panel"><h2>' + (f.isNew ? 'Thêm khách mới' : 'Sửa khách: ' + esc(d.name)) + '</h2><div class="card form">'
+    + '<label>Tên khách<input type="text" data-f="name" value="' + esc(d.name) + '" maxlength="40"></label>'
+    + '<label>Tên khi chưa gặp (hiện trong Sổ tay, để trống thì hiện ???)<input type="text" data-f="alias" value="' + esc(d.alias) + '" maxlength="30"></label>'
+    + '<p class="empty2">Khách chỉ là một nhân vật (tên, ảnh, biểu cảm). Việc khách xuất hiện khi nào và nói những gì được soạn trong tab Sự kiện. Mô tả khách điền ở dòng của khách sau khi lưu.</p>'
     + '<div><b>Ảnh khách</b>' + pic(imgFor('guest:' + d.id), d.name || 'khách') + '<div class="row">' + upBtn('guest:' + d.id) + '</div></div>'
     + exprBlock(d)
-    + '<h3>Hội thoại</h3>' + nodes
-    + '<button class="btn" data-act="wsnodeadd">Thêm câu nói mới</button>'
     + '<div class="row"><button class="btn leaf" data-act="wssaveguest">Lưu khách</button><button class="btn ghost" data-act="wscancel">Hủy</button></div>'
     + '</div></section>';
 }
@@ -110,39 +83,8 @@ function guestForm(f) {
 async function saveGuestForm() {
   const d = UI.form.d, name = String(d.name || '').trim();
   if (!name) return toast('Hãy nhập tên khách.', true);
-  if (!(+d.minDay >= 1)) return toast('Ngày xuất hiện phải từ 1 trở lên.', true);
-  const keys = d.nodes.map(n => n.key), remap = {}; keys.forEach((k, i) => { remap[k] = 'n' + (i + 1); });
-  const nodes = {}, end = {}, endExpr = {}, exprIds = d.exprs.map(x => x.id);
   if (d.exprs.some(x => !String(x.name || '').trim())) return toast('Có biểu cảm chưa có tên.', true);
-  for (let i = 0; i < d.nodes.length; i++) {
-    const n = d.nodes[i], text = String(n.text || '').trim();
-    if (!text) return toast('Câu số ' + (i + 1) + ' chưa có lời của khách.', true);
-    if (!n.choices.length) return toast('Câu số ' + (i + 1) + ' cần ít nhất một lựa chọn.', true);
-    const choices = [];
-    for (let j = 0; j < n.choices.length; j++) {
-      const c = n.choices[j], ct = String(c.text || '').trim();
-      if (!ct) return toast('Câu số ' + (i + 1) + ', lựa chọn ' + (j + 1) + ' chưa có chữ.', true);
-      const ch = { text: ct, next: c.next && remap[c.next] ? remap[c.next] : null };
-      if (!ch.next) {
-        const fx = {};
-        if (+c.mood) fx.mood = Math.round(+c.mood); if (+c.money) fx.money = Math.round(+c.money); if (+c.rep) fx.rep = Math.round(+c.rep);
-        if (c.unlock) fx.unlock = c.unlock;
-        const et = String(c.endText || '').trim();
-        const ee = exprIds.includes(c.endExpr) ? c.endExpr : '';
-        if (et || ee) { const flag = 'e_' + (i + 1) + '_' + (j + 1); fx.flag = flag; end[flag] = et; if (ee) endExpr[flag] = ee; }
-        ch.fx = fx;
-      }
-      choices.push(ch);
-    }
-    nodes['n' + (i + 1)] = { text, choices };
-    if (exprIds.includes(n.expr)) nodes['n' + (i + 1)].expr = n.expr;
-  }
-  /* mỗi câu phải dẫn được tới một lối kết thúc, nếu không người chơi sẽ bị kẹt */
-  const canEnd = {}; let changed = true;
-  while (changed) { changed = false; Object.keys(nodes).forEach(k => { if (!canEnd[k] && nodes[k].choices.some(c => !c.next || canEnd[c.next])) { canEnd[k] = true; changed = true; } }); }
-  const stuck = Object.keys(nodes).find(k => !canEnd[k]);
-  if (stuck) return toast('Câu số ' + stuck.slice(1) + ' không dẫn được tới lối kết thúc. Hãy cho một lựa chọn "Kết thúc cuộc trò chuyện".', true);
-  const g = { id: d.id, name, minDay: Math.round(+d.minDay), start: 'n1', nodes, end, endExpr, alias: String(d.alias || '').trim().slice(0, 30), exprs: d.exprs.map(x => ({ id: x.id, name: String(x.name).trim() })) };
+  const g = { id: d.id, name, alias: String(d.alias || '').trim().slice(0, 30), exprs: d.exprs.map(x => ({ id: x.id, name: String(x.name).trim() })) };
   try { await Workshop.saveGuest(g); UI.form = null; toast('Đã lưu khách ' + name + '.'); }
   catch (e) { toast(e.message || 'Không lưu được.', true); }
 }
@@ -169,7 +111,7 @@ function itemForm(f) {
 }
 
 /* ---------- tab Xưởng: chia mục con + tìm kiếm ---------- */
-const WS_TABS = [['recipe', 'Món ăn'], ['item', 'Nguyên liệu'], ['guest', 'Khách'], ['story', 'Cốt truyện'], ['weather', 'Thời tiết'], ['place', 'Địa điểm và mùa'], ['scene', 'Khung cảnh nền'], ['backup', 'Sao lưu']];
+const WS_TABS = [['recipe', 'Món ăn'], ['item', 'Nguyên liệu'], ['guest', 'Khách'], ['story', 'Sự kiện'], ['weather', 'Thời tiết'], ['place', 'Địa điểm và mùa'], ['scene', 'Khung cảnh nền'], ['backup', 'Sao lưu']];
 const WS_SEARCHABLE = ['recipe', 'item', 'guest', 'place', 'weather'];
 /* bỏ dấu tiếng Việt để gõ "xoi" vẫn tìm ra "Xôi" */
 const wsNorm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -212,7 +154,7 @@ function wsList() {
     const rows = GUESTS.map(g => {
       const builtin = Workshop.isBuiltinGuest(g.id), custom = Workshop.isCustomGuest(g.id);
       return entryRow('guest:' + g.id, g.name, g.id, g.img, 520,
-        '<button class="btn small" data-act="wsguestedit" data-id="' + g.id + '">Sửa hội thoại</button>'
+        '<button class="btn small" data-act="wsguestedit" data-id="' + g.id + '">Sửa</button>'
         + (custom ? '<button class="btn small ghost" data-act="wsguestdel" data-id="' + g.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa khách') + '</button>' : ''));
     }).join('');
     return wsToolbar('<button class="btn leaf" data-act="wsguestnew">Thêm khách mới</button>') + '<div class="entries">' + rows + '</div>';
@@ -312,10 +254,6 @@ const WS_HANDLERS = {
   wsguestnew: () => { UI.form = newGuestForm(); },
   wsguestedit: d => { UI.form = guestFormFrom(by(GUESTS, d.id)); },
   wsguestdel: async d => { try { await Workshop.deleteGuest(d.id); toast('Đã cập nhật.'); } catch (e) { toast(e.message, true); } },
-  wsnodeadd: () => { UI.form.d.nodes.push({ key: nextKey(), text: '', expr: '', choices: [{ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', endText: '', endExpr: '' }] }); },
-  wsnodedel: d => { const n = UI.form.d.nodes.splice(+d.i, 1)[0]; UI.form.d.nodes.forEach(x => x.choices.forEach(c => { if (c.next === n.key) c.next = ''; })); },
-  wschoiceadd: d => { UI.form.d.nodes[+d.i].choices.push({ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', endText: '', endExpr: '' }); },
-  wschoicedel: d => { UI.form.d.nodes[+d.i].choices.splice(+d.j, 1); },
   wssaveguest: saveGuestForm,
   wsexpradd: d => {
     const el = document.getElementById('exprname'), name = String(d.n || (el && el.value) || '').trim(), id = slug(name), ex = UI.form.d.exprs;
@@ -325,7 +263,6 @@ const WS_HANDLERS = {
   },
   wsexprdel: d => {
     const f = UI.form.d, x = f.exprs.splice(+d.i, 1)[0];
-    f.nodes.forEach(n => { if (n.expr === x.id) n.expr = ''; n.choices.forEach(c => { if (c.endExpr === x.id) c.endExpr = ''; }); });
   },
   wstab: d => { WS.tab = d.id; UI.wsq = ''; },
   wsdelimg: async d => { try { await Workshop.removeImage(d.slot); toast('Đã bỏ ảnh.'); } catch (e) { toast(e.message, true); } },
@@ -358,13 +295,6 @@ document.addEventListener('change', async e => {
   if (!UI.form) return;
   const d = UI.form.d;
   if (t.dataset.xn !== undefined) { d.exprs[+t.dataset.xn].name = t.value; save(); return; }
-  if (t.dataset.gn !== undefined) { d.nodes[+t.dataset.gn][t.dataset.gnf] = t.value; save(); return; }
-  if (t.dataset.gc !== undefined) {
-    const [i, j] = t.dataset.gc.split('.').map(Number), f = t.dataset.gcf;
-    d.nodes[i].choices[j][f] = t.type === 'number' ? (t.value === '' ? 0 : +t.value) : t.value;
-    if (f === 'next') render();
-    save(); return;
-  }
   if (t.dataset.f) {
     const f = t.dataset.f;
     d[f] = t.type === 'number' ? (t.value === '' ? '' : +t.value) : (f === 'warm' ? +t.value : t.value);

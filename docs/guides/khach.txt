@@ -5,5 +5,5 @@ Sau khi chép, tải lại trang game (F5) là thấy.
 
 KHÁCH ĐẶC BIỆT. Ví dụ: khach_la.png
 Ảnh biểu cảm: tên khách + 2 dấu gạch dưới + tên biểu cảm, ví dụ khach_la__vui.png, khach_la__buon.png.
-Biểu cảm được tạo trong Xưởng > Khách > Sửa hội thoại. Câu nào không chọn biểu cảm sẽ dùng ảnh khach_la.png.
+Biểu cảm được tạo trong Xưởng > Khách > Sửa. Trong sự kiện, câu nào không chọn biểu cảm sẽ dùng ảnh khach_la.png.
   khach_la   (Khách lạ (mẫu))

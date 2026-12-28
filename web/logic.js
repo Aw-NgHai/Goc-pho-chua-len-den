@@ -29,6 +29,11 @@ const Game = (() => {
   const gated = (s, kind, id) => { const ev = rewardIds(kind, id); return ev.length > 0 && !ev.some(e => s.storyDone[e.id]); };
   const recipeGated = (s, id) => gated(s, 'recipes', id);
   const itemLocked = (s, id) => gated(s, 'items', id);
+  /* một sự kiện = các câu thoại nối nhau (nodes); sự kiện cũ chỉ có đoạn văn thì coi như một câu kể */
+  const evFlow = e => (e && e.nodes && Object.keys(e.nodes).length)
+    ? { start: e.nodes[e.start] ? e.start : Object.keys(e.nodes)[0], nodes: e.nodes }
+    : { start: 'n1', nodes: { n1: { who: '', text: (e && e.text) || '', choices: [] } } };
+  const picked = (s, id, f) => !f || ((s.picks && s.picks[id]) || []).includes(f);
   const condOk = (s, c) => {
     switch (c.t) {
       case 'day': return s.day >= +c.v;
@@ -37,7 +42,7 @@ const Game = (() => {
       case 'mood': return s.mood >= +c.v;
       case 'rep': return s.rep >= +c.v;
       case 'served': return (s.served || 0) >= +c.v;
-      case 'story': return !!s.storyDone[c.v];
+      case 'story': return !!s.storyDone[c.v] && picked(s, c.v, c.f);
       default: return false;
     }
   };
@@ -48,21 +53,48 @@ const Game = (() => {
     (r.items || []).forEach(id => { if (by(ITEMS, id) && !s.unlockedItems.includes(id)) s.unlockedItems.push(id); });
     if (r.mood) gain(s, +r.mood);
     if (r.money) s.money += +r.money;
-    log(s, 'Cốt truyện: ' + e.title + '.');
+    log(s, 'Sự kiện: ' + e.title + '.');
     s.storyQueue.push(e.id);
   }
-  /* kiểm tra mọi sự kiện chưa xảy ra; sự kiện không có điều kiện nào sẽ xảy ra ngay */
-  function checkStory(s) {
+  /* kiểm tra các sự kiện chưa xảy ra. ph = thời điểm đang xét: 'any' (ngay khi đủ điều kiện), 'start' (đầu ngày), 'service' (giữa lúc phục vụ), 'end' (cuối ngày).
+     Sự kiện thuộc "ngay khi đủ điều kiện" luôn được xét; sự kiện thuộc thời điểm khác chỉ xảy ra khi tới đúng thời điểm đó. */
+  function checkStory(s, ph) {
     const fired = []; let again = true;
     while (again) {
       again = false;
       STORY.forEach(e => {
         if (s.storyDone[e.id]) return;
+        const tm = e.time || 'any';
+        if (tm !== 'any' && tm !== ph) return;
         if (!(e.when || []).every(c => condOk(s, c))) return;
         fireStory(s, e); fired.push(e); again = true;
       });
     }
     return fired;
+  }
+  /* xong một sự kiện: áp các lựa chọn đã bấm, ghi nhớ lựa chọn, đánh dấu đã gặp khách. Trả về danh sách điều người chơi nhận được. */
+  function finishEvent(s, e, picks) {
+    const sum = [], r = e.reward || {}, flags = [];
+    (r.recipes || []).forEach(id => { const x = by(RECIPES, id); if (x) sum.push('Học được món: ' + x.name); });
+    (r.items || []).forEach(id => { const x = by(ITEMS, id); if (x) sum.push('Có thêm nguyên liệu: ' + x.name); });
+    if (r.mood) sum.push('Chữa lành ' + (r.mood > 0 ? '+' : '') + r.mood);
+    if (r.money) sum.push('Tiền ' + (r.money > 0 ? '+' : '') + r.money + ' ' + CONFIG.unit);
+    (picks || []).forEach(fx => {
+      if (!fx) return;
+      const had = fx.unlock && s.known.includes(fx.unlock);
+      applyFx(s, fx);
+      if (fx.unlock && by(RECIPES, fx.unlock) && !had) sum.push('Học được món: ' + by(RECIPES, fx.unlock).name);
+      if (fx.mood) sum.push('Chữa lành ' + (fx.mood > 0 ? '+' : '') + fx.mood);
+      if (fx.money) sum.push('Tiền ' + (fx.money > 0 ? '+' : '') + fx.money + ' ' + CONFIG.unit);
+      if (fx.rep) sum.push('Danh tiếng ' + (fx.rep > 0 ? '+' : '') + fx.rep);
+      if (fx.flag) flags.push(fx.flag);
+    });
+    s.picks[e.id] = flags;
+    const flow = evFlow(e), met = new Set(); if (e.guest) met.add(e.guest);
+    Object.keys(flow.nodes).forEach(k => { const w = flow.nodes[k].who; if (w && w !== 'nv' && by(GUESTS, w)) met.add(w); });
+    met.forEach(id => { s.guestsDone[id] = flags.length ? flags[flags.length - 1] : (s.guestsDone[id] || true); });
+    checkStory(s, 'any');
+    return sum;
   }
 
   const freshToday = s => ({ m0: s.money, served: 0, left: 0, income: 0, sold: {}, spent: 0, sales: 0 });
@@ -78,7 +110,7 @@ const Game = (() => {
       orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {},
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
-      name: '', log: [], storyDone: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
+      name: '', log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
     };
     s.today = freshToday(s);
     s.known = s.known.filter(id => !recipeGated(s, id));
@@ -111,6 +143,7 @@ const Game = (() => {
     if (s.name) return fail('Đã đặt tên rồi.');
     s.name = name;
     log(s, 'Ngày 1: ' + name + ' đặt chân vào ngôi nhà cũ. Trong tủ bếp còn vài thứ bà để lại.');
+    checkStory(s, 'start');
     return ok('Xin chào ' + name + '.');
   }
 
@@ -120,6 +153,12 @@ const Game = (() => {
     if (!s.storyDone) s.storyDone = {};
     if (!s.storyQueue) s.storyQueue = [];
     if (!s.unlockedItems) s.unlockedItems = [];
+    if (!s.picks) s.picks = {};
+    /* khách cũ đã gặp -> sự kiện tương ứng coi như đã xảy ra */
+    Object.keys(s.guestsDone || {}).forEach(g => {
+      const id = 'sk_' + g;
+      if (by(STORY, id) && !s.storyDone[id]) { s.storyDone[id] = s.day; const f = s.guestsDone[g]; s.picks[id] = typeof f === 'string' ? [f] : []; }
+    });
     if (s.served === undefined) s.served = 0;
     if (!s.journal) s.journal = [];
     if (!s.days) s.days = {};
@@ -166,7 +205,7 @@ const Game = (() => {
         msg += ' ' + r.reward.text;
       }
     }
-    log(s, msg); checkStory(s); return ok(msg);
+    log(s, msg); checkStory(s, 'any'); return ok(msg);
   }
 
   function rest(s) {
@@ -333,19 +372,21 @@ const Game = (() => {
     }
     if (n === 0 && sim.step > 0 && sim.step % 3 === 0) sim.events.push({ t, k: 'info', text: 'Quán vắng, ngoài đường ' + (W.rain ? 'mưa rả rích.' : 'ít người qua lại.') });
     sim.step += 1;
+    if (!sim.done && sim.step === Math.floor(C.steps / 2)) {
+      const f = checkStory(s, 'service');
+      if (f.length) { sim.wait = true; sim.events.push({ t, k: 'info', text: f.some(x => x.guest) ? 'Có người bước vào tiệm...' : 'Có chuyện xảy ra trong tiệm...' }); }
+    }
     if (sim.step >= C.steps) {
       sim.done = true; s.phase = 2;
       sim.events.push({ t: clock(sim.step), k: 'info', text: 'Hết giờ mở cửa. Phục vụ ' + sim.served + ' khách, ' + sim.left + ' khách bỏ về.' });
-      const pg = pendingGuest(s); sim.guest = pg ? pg.id : null;
       log(s, 'Phục vụ xong: ' + sim.served + ' khách, thu ' + sim.income + ' ' + CONFIG.unit + '.');
     }
     return sim;
   }
-  function finishSim(s) { s.sim = null; checkStory(s); }
+  function finishSim(s) { s.sim = null; checkStory(s, 'any'); }
+  /* bấm "đi ngủ": các sự kiện cuối ngày xảy ra trước khi sang ngày mới */
+  const beforeSleep = s => checkStory(s, 'end');
 
-  function pendingGuest(s) {
-    return GUESTS.find(g => !s.guestsDone[g.id] && s.day >= g.minDay && s.servedToday && s.sim && s.sim.served > 0) || null;
-  }
   function applyFx(s, fx) {
     if (!fx) return;
     if (fx.mood) gain(s, fx.mood);
@@ -353,14 +394,6 @@ const Game = (() => {
     if (fx.rep) s.rep = Math.max(0, s.rep + fx.rep);
     if (fx.unlock && !s.known.includes(fx.unlock)) s.known.push(fx.unlock);
   }
-  function finishGuest(s, guest, fx) {
-    applyFx(s, fx); s.guestsDone[guest.id] = fx && fx.flag ? fx.flag : true;
-    if (fx && fx.flag) s.flags[guest.id] = fx.flag;
-    let t = fx && fx.flag && guest.end ? guest.end[fx.flag] : null;
-    if (t) { t = t.replace(/\{ten\}/g, nm(s)); log(s, t); }
-    checkStory(s); return t;
-  }
-
   /* ===== SANG NGÀY MỚI ===== */
   function endDay(s) {
     if (s.phase === 1) return fail('Đang phục vụ khách, chờ xong đã.');
@@ -388,7 +421,7 @@ const Game = (() => {
     s.temp = s.forecastTemp; s.forecastTemp = rollTemp(seasonForDay(s.day + 1).id, s.forecast);
     if (season(s).id !== before) notes.push('Sang mùa ' + season(s).name + '. ' + season(s).note);
     notes.push(weekday(s) + ': trời ' + weatherInfo(s.weather).name.toLowerCase() + ', cao nhất ' + s.temp + '°C.');
-    checkStory(s);
+    checkStory(s, 'start');
     notes.push('Thực đơn hôm nay: ' + (menu(s).map(r => r.name).join(', ') || 'chưa có món nào'));
     log(s, 'Ngày ' + s.day + ' (' + weekday(s) + ') bắt đầu: ' + weatherInfo(s.weather).name.toLowerCase() + ', ' + s.temp + '°C.');
     return { ok: true, notes };
@@ -403,8 +436,8 @@ const Game = (() => {
 
   return { setName, newState, season, seasonForDay, dayInSeason, roomDone, have, cleanWare, menu, canCook, item, recipe, room, weatherInfo,
     demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
-    recipeGated, itemLocked, checkStory, yearOf, seasonNo, weekdayOf,
+    recipeGated, itemLocked, checkStory, finishEvent, beforeSleep, evFlow, yearOf, seasonNo, weekdayOf,
     cleanRoom, rest, mop, wash, plant, harvest, feedCoop, fish, buy, buyBook, sell, cook,
-    startService, simStep, finishSim, finishGuest, endDay };
+    startService, simStep, finishSim, endDay };
 })();
 if (typeof module !== 'undefined') module.exports = Game;
