@@ -480,7 +480,7 @@ const handlers = {
     const r = Game.setName(S, el ? el.value : UI.nameDraft);
     if (!r.ok) return toast(r.msg, true);
     const m = UI.modal; UI.nameDraft = '';
-    if (m && m.intro) { UI.modal = { type: 'intro' }; S.introSeen = true; } else UI.modal = null;
+    UI.modal = null; S.introSeen = true;   /* phần mở đầu do sự kiện "Mở đầu" (đầu ngày 1) đảm nhiệm */
   },
   resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = ''; UI.modal = { type: 'name', intro: false }; }
 };
@@ -504,7 +504,7 @@ function start(data) {
   if (data && data.tab) UI.tab = data.tab;
   Workshop.syncState(S);
   if (!S.name) UI.modal = { type: 'name', intro: !S.introSeen };
-  else if (!S.introSeen) { UI.modal = { type: 'intro' }; S.introSeen = true; }
+  else S.introSeen = true;
   render(); save(); simLoop();
   Workshop.connect().then(changed => { if (changed) { Game.migrate(S); Workshop.syncState(S); save(); render(); } if (updFile()) updCheck(true); });
 }

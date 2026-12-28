@@ -79,7 +79,7 @@ function storyList() {
   }).join('');
   const locked = RECIPES.filter(r => STORY.some(e => e.reward && (e.reward.recipes || []).includes(r.id))).map(r => r.name)
     .concat(ITEMS.filter(i => STORY.some(e => e.reward && (e.reward.items || []).includes(i.id))).map(i => i.name));
-  return '<div class="wsbar"><button class="btn leaf" data-act="wsstorynew">Thêm sự kiện</button></div>'
+  return '<div class="wsbar"><button class="btn leaf" data-act="wsstorynew">Thêm sự kiện</button><button class="btn" data-act="wsstoryintro">Tạo sự kiện Mở đầu</button></div>'
     + '<p class="empty2">Mỗi sự kiện là một cảnh nhiều câu thoại: có điều kiện kích hoạt, thời điểm xảy ra, lựa chọn rẽ nhánh, ảnh nền riêng và phần thưởng. Gặp khách cũng là một sự kiện. Món hoặc nguyên liệu nằm trong phần thưởng sẽ bị khóa (hiện "???" trong Sổ tay, không bán ở chợ) cho đến khi sự kiện xảy ra. '
     + (locked.length ? 'Đang khóa theo sự kiện: ' + esc(locked.join(', ')) + '.' : 'Chưa có món hay nguyên liệu nào bị khóa.') + '</p>'
     + (rows ? '<div class="grid">' + rows + '</div>' : '<p class="empty">Chưa có sự kiện nào.</p>');
@@ -239,6 +239,8 @@ async function saveStoryForm() {
 
 Object.assign(WS_HANDLERS, {
   wsstorynew: () => { UI.form = newStoryForm(); },
+  /* phần mở đầu của game: sự kiện xảy ra ngay sau khi đặt tên, ở đầu ngày 1 */
+  wsstoryintro: () => { const f = newStoryForm(); f.d.title = 'Mở đầu'; f.d.time = 'start'; f.d.when = [newCond('day')]; f.d.when[0].v = 1; UI.form = f; toast('Đã điền sẵn: xảy ra đầu ngày 1, ngay sau khi đặt tên. Bạn chỉ cần soạn lời thoại.'); },
   wsstoryedit: d => { UI.form = storyFormFrom(by(STORY, d.id)); },
   wsstorydel: async d => { try { await Workshop.deleteStory(d.id); toast('Đã xóa sự kiện.'); } catch (e) { toast(e.message, true); } },
   wscondadd: () => { UI.form.d.when.push(newCond('day')); },
