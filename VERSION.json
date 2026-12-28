@@ -1,4 +1,4 @@
 {
- "version": "2026.12.28-7",
- "notes": "Album ảnh kỷ niệm sau mỗi sự kiện."
+ "version": "2026.12.28-8",
+ "notes": "Sửa lỗi trang trắng: thiếu file album_ui.js."
 }
