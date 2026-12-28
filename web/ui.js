@@ -117,7 +117,7 @@ function sceneHtml() {
   const key = se + '_' + S.weather + '_' + time;
   const clockTxt = Game.clockLabel(S);
   const img = Workshop.img('scene:' + key) || Workshop.img('scene:' + se + '_all_' + time) || SCENE_IMAGES[key];
-  return '<div class="scene" data-time="' + time + '">'
+  return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + time + '">'
     + (img ? '<img class="scene-img" src="' + esc(img) + '" alt="Cảnh quán">' : sceneSvg(se, S.weather, time, S.hygiene))
     + '<div class="scene-tag">' + Game.weekday(S) + ' · ' + clockTxt + ' · ' + wName(S.weather) + ' · ' + Math.round(Game.tempNow(S)) + '°C</div></div>';
 }

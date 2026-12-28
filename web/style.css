@@ -245,3 +245,5 @@ table.stock tr.zero td:first-child { opacity: .7; }
 .ev-bg { width: 100%; max-height: 220px; object-fit: cover; border: 2px solid var(--ink); border-radius: 12px; display: block; }
 .ev-title, .ev-who { font-size: 20px; }
 .ev-who { color: var(--coral, #e8553d); }
+.scene.has-img { height: auto; }
+.scene.has-img .scene-img { height: auto; object-fit: contain; }
