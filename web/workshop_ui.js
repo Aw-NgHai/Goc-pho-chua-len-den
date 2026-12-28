@@ -166,22 +166,31 @@ function wsList() {
   }
   if (t === 'scene') {
     const sc = WS.scene, scKey = 'scene:' + sc.se + '_' + sc.w + '_' + sc.t;
-    const keys = Workshop.imageSlots().filter(k => k.indexOf('scene:') === 0 && Workshop.img(k)).sort();
+    const all = Workshop.imageSlots().filter(k => k.indexOf('scene:') === 0 && Workshop.img(k));
+    const seOf = k => k.slice(6).split('_')[0], cnt = id => all.filter(k => seOf(k) === id).length;
+    const wOrder = w => w === 'all' ? -1 : WEATHER.findIndex(x => x.id === w), tOrder = tt => TIMES.findIndex(x => x[0] === tt);
+    const keys = all.filter(k => seOf(k) === sc.se).sort((x, y) => {
+      const [, w1, t1] = x.slice(6).split('_'), [, w2, t2] = y.slice(6).split('_');
+      return (wOrder(w1) - wOrder(w2)) || (tOrder(t1) - tOrder(t2));
+    });
+    const seTabs = '<div class="subtabs" role="tablist">' + SEASONS.map(x => '<button class="btn small ' + (sc.se === x.id ? 'coral' : 'ghost') + '" role="tab" aria-selected="' + (sc.se === x.id) + '" data-act="wsscenese" data-id="' + x.id + '">' + esc(x.name) + ' (' + cnt(x.id) + ')</button>').join('') + '</div>';
     const scenes = keys.map(k => {
       const [se, w, tt] = k.slice(6).split('_');
       const wn = w === 'all' ? 'mọi thời tiết' : (Game.weatherInfo(w) || { name: w }).name.toLowerCase();
-      return '<div class="card scene-card" data-act="wsscenepick" data-slot="' + esc(k) + '" title="Bấm để xem thử ở khung cảnh phía trên"><img class="scene-thumb" src="' + esc(Workshop.img(k)) + '" alt="Cảnh"><p>' + (by(SEASONS, se) || { name: se }).name + ' · ' + wn + ' · ' + ((TIMES.find(x => x[0] === tt) || [0, tt])[1]).toLowerCase()
+      return '<div class="card scene-card' + (k === scKey ? ' on' : '') + '" data-act="wsscenepick" data-slot="' + esc(k) + '" title="Bấm để xem thử ở khung cảnh phía trên"><img class="scene-thumb" src="' + esc(Workshop.img(k)) + '" alt="Cảnh">'
+        + '<p>' + wn + ' · ' + ((TIMES.find(x => x[0] === tt) || [0, tt])[1]).toLowerCase()
         + '</p><button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(k) + '">Xóa ảnh cảnh</button></div>';
     }).join('');
-    return '<p class="lead">Chọn mùa, thời tiết và buổi rồi tải ảnh; khung cảnh ở trên cùng sẽ hiện thử đúng ô bạn chọn để canh kích thước. Bấm vào một ảnh đã tải để xem nó ở khung đó. "Mọi thời tiết" dùng cho các ngày chưa có ảnh riêng. Chưa có ảnh thì game dùng cảnh vẽ tạm.'
+    return '<p class="lead">Chọn mùa ở các nút bên dưới, rồi chọn thời tiết và buổi để tải ảnh; khung cảnh ở trên cùng sẽ hiện thử đúng ô bạn chọn để canh kích thước. "Mọi thời tiết" dùng cho các ngày chưa có ảnh riêng. Chưa có ảnh thì game dùng cảnh vẽ tạm. Bấm vào một ảnh đã tải để xem nó ở khung đó.'
       + (st.mode === 'file' ? ' Ảnh cũng có thể chép thẳng vào images/canh_nen/.' : '') + '</p>'
+      + seTabs
       + '<div class="card form"><div class="row">'
-      + '<select data-scene="se" aria-label="Mùa">' + SEASONS.map(s => opt(s.id, s.name, sc.se)).join('') + '</select>'
       + '<select data-scene="w" aria-label="Thời tiết">' + opt('all', 'Mọi thời tiết', sc.w) + WEATHER.map(x => opt(x.id, x.name, sc.w)).join('') + '</select>'
       + '<select data-scene="t" aria-label="Buổi">' + TIMES.map(x => opt(x[0], x[1], sc.t)).join('') + '</select>'
       + upBtn('scene', 1400, 'Tải ảnh cho ô này') + '</div>'
       + (Workshop.img(scKey) ? '<p class="empty">Ô này đã có ảnh, tải ảnh mới sẽ thay thế.</p><img class="scene-thumb" src="' + esc(Workshop.img(scKey)) + '" alt="Cảnh">' : '') + '</div>'
-      + (scenes ? '<div class="grid">' + scenes + '</div>' : '');
+      + '<h3>Ảnh đã tải cho mùa ' + esc((by(SEASONS, sc.se) || { name: sc.se }).name.toLowerCase()) + '</h3>'
+      + (scenes ? '<div class="grid">' + scenes + '</div>' : '<p class="empty">Mùa này chưa có ảnh nào.</p>');
   }
   return updExportCard() + '<div class="card form"><p>Sao chép toàn bộ món, nguyên liệu, mô tả và ảnh đã thêm để cất đi, hoặc dán dữ liệu cũ vào để khôi phục.</p>'
     + '<div class="row"><button class="btn" data-act="wscopy">Sao chép dữ liệu</button></div>'
@@ -266,6 +275,7 @@ const WS_HANDLERS = {
     const f = UI.form.d, x = f.exprs.splice(+d.i, 1)[0];
   },
   wstab: d => { WS.tab = d.id; UI.wsq = ''; },
+  wsscenese: d => { WS.scene.se = d.id; },
   wsdelimg: async d => { try { await Workshop.removeImage(d.slot); toast('Đã bỏ ảnh.'); } catch (e) { toast(e.message, true); } },
   wscopy: async () => {
     const text = Workshop.exportJson();
