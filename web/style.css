@@ -250,3 +250,5 @@ table.stock tr.zero td:first-child { opacity: .7; }
 .scene-thumb { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 10px; background: #fff8e6; margin: 6px 0; }
 .scene-card { cursor: pointer; }
 .scene-card.on { outline: 3px solid var(--coral, #e8553d); }
+/* chữ giải thích nằm thẳng trên nền xanh của tab (không nằm trong thẻ hay dòng kem) thì dùng chữ sáng để dễ đọc */
+.panel > .empty2, .panel > .empty, .panel > .lead2 { color: #fff8e6; font-size: 14px; font-style: normal; text-shadow: 0 1px 0 rgba(0,0,0,.4); max-width: 75ch; line-height: 1.55; }
