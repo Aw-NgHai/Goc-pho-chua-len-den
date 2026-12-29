@@ -482,7 +482,7 @@ const handlers = {
     const m = UI.modal; UI.nameDraft = '';
     UI.modal = null; S.introSeen = true;   /* phần mở đầu do sự kiện "Mở đầu" (đầu ngày 1) đảm nhiệm */
   },
-  resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = { type: 'name', intro: false }; }
+  resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = null; Game.setName(S, DEFAULT_CHAR_NAME); }
 };
 Object.assign(handlers, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
 document.addEventListener('input', e => { if (e.target.id === 'nameinput') UI.nameDraft = e.target.value; });
@@ -503,10 +503,11 @@ function start(data) {
   if (data && data.form) UI.form = data.form;
   if (data && data.tab) UI.tab = data.tab;
   Workshop.syncState(S);
-  if (!S.name) UI.modal = { type: 'name', intro: !S.introSeen };
-  else S.introSeen = true;
+  S.introSeen = true;
   render(); save(); simLoop();
-  Workshop.connect().then(changed => { if (changed) { Game.migrate(S); Workshop.syncState(S); save(); render(); } if (updFile()) updCheck(true); });
+  /* nhân vật chính có tên cố định; đặt tên sau khi nội dung Xưởng đã tải xong để sự kiện Mở đầu (nếu có) xảy ra đúng lúc */
+  const autoName = () => { if (!S.name) { Game.setName(S, DEFAULT_CHAR_NAME); save(); render(); } };
+  Workshop.connect().then(changed => { if (changed) { Game.migrate(S); Workshop.syncState(S); save(); render(); } if (updFile()) updCheck(true); }).catch(() => {}).finally(autoName);
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start);
