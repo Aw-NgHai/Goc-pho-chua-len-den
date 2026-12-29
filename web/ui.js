@@ -377,7 +377,7 @@ function modal() {
     body = '<h2>' + esc(S.name || DEFAULT_NAME) + ' thấy lòng nhẹ hẳn</h2><p>Thanh chữa lành đã đầy. Đây là điểm kết của bản thử. Bạn có thể tiếp tục chơi để thử thêm.</p><button class="btn coral big" data-act="closemodal">Tiếp tục chơi</button>';
   }
   if (m.type === 'detail') return '<div class="veil" data-veil="1"><div class="dialog detail" role="dialog" aria-modal="true">' + detailBody(m) + '</div></div>';
-  return '<div class="veil"><div class="dialog' + (body.indexOf('mem-img') >= 0 ? ' wide' : '') + '" role="dialog" aria-modal="true">' + body + '</div></div>';
+  return '<div class="veil"><div class="dialog' + (/mem-img|ev-bg/.test(body) ? ' wide' : '') + '" role="dialog" aria-modal="true">' + body + '</div></div>';
 }
 
 /* ---------- vẽ toàn bộ ---------- */

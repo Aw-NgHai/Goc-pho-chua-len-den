@@ -1,4 +1,4 @@
 {
- "version": "2026.12.30-5",
- "notes": "Thư mục và file ảnh khách, thư mục sự kiện đặt tên không dấu."
+ "version": "2026.12.30-6",
+ "notes": "Ảnh nền sự kiện hiện đủ cả ảnh, không bị cắt."
 }

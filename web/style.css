@@ -242,7 +242,7 @@ table.stock tr.zero td:first-child { opacity: .7; }
 .jlog { margin: 6px 0 4px 18px; padding: 0; font-size: 13px; }
 .jhead { margin: 16px 0 4px; }
 .jsea { margin: 6px 0; padding-left: 8px; border-left: 3px solid var(--ink); }
-.ev-bg { width: 100%; max-height: 220px; object-fit: cover; border: 2px solid var(--ink); border-radius: 12px; display: block; }
+.ev-bg { width: 100%; height: auto; max-height: 52vh; flex-shrink: 0; object-fit: contain; background: #0003; border: 2px solid var(--ink); border-radius: 12px; display: block; }
 .ev-title, .ev-who { font-size: 20px; }
 .ev-who { color: var(--coral, #e8553d); }
 .scene.has-img { height: auto; }
