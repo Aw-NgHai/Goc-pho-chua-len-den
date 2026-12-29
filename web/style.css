@@ -452,3 +452,40 @@ h1, h2, h3 { font-weight: 600; letter-spacing: .2px; }
 .stamp-void { position: absolute; right: 8px; bottom: 10px; font: 800 12px var(--font-body); letter-spacing: 1px; color: #b3261e; border: 2px solid #b3261e; padding: 1px 6px; border-radius: 4px; transform: rotate(-10deg); opacity: .6; mix-blend-mode: multiply; }
 .evlog { color: #3a2410; }
 @media (max-width: 520px) { .room-in { grid-template-columns: repeat(2, 1fr); } .panel > h2 { font-size: 24px; } }
+
+/* ============ GIAO DIỆN V4: tông gỗ quán ăn (đổi 2026-12-30) ============
+   Tường ván gỗ ấm làm nền, thanh trạng thái và tab là ván óc chó, thẻ là giấy menu sáng đóng khung gỗ sồi.
+   Buổi trong ngày chỉ phủ một lớp ánh sáng nhẹ lên gỗ, không còn nền xanh hay tím. */
+:root { --walnut-1: #5a3820; --walnut-2: #3a2214; --oak-1: #b07a45; --oak-2: #8a5a33; --menu: #f6ead0; --menu-2: #ecdcb8; }
+body { background: #3a2214; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -2;
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, rgba(255,255,255,.035) 2px 4px, transparent 4px 170px),
+              repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 7px),
+              radial-gradient(90% 60% at 50% 0%, #6a4527, #3b2415 60%, #24150a); }
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--tint, transparent); transition: background .6s; }
+body[data-time="sang"] { --tint: rgba(255, 235, 190, .05); }
+body[data-time="chieu"] { --tint: rgba(255, 140, 50, .14); }
+body[data-time="toi"] { --tint: rgba(40, 24, 70, .20); }
+body[data-time="dem"] { --tint: rgba(8, 10, 45, .36); }
+.top { background: repeating-linear-gradient(92deg, rgba(0,0,0,.10) 0 2px, transparent 2px 10px), linear-gradient(180deg, #6b4425, #4a2d17); backdrop-filter: none; color: #f6e6c2;
+  border: 1px solid #1e1008; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.28); }
+.brand { background: linear-gradient(180deg, #2c1a0e, #1d1108); border-color: #0f0804; box-shadow: 0 4px 10px rgba(0,0,0,.5), inset 0 0 0 2px rgba(217, 164, 65, .55); }
+.brand::before { content: none; }
+.brand span { color: #d9bf8e; }
+.chip { background: rgba(20, 10, 4, .38); border-color: rgba(246, 230, 194, .3); }
+.meter { color: #f0dcb4; } .meter .bar { background: rgba(20, 10, 4, .6); }
+.steps li { background: rgba(20, 10, 4, .35); }
+.tabs { background: repeating-linear-gradient(92deg, rgba(0,0,0,.10) 0 2px, transparent 2px 10px), linear-gradient(180deg, #8a5a33, #5e3a1d); }
+.scene { border: 3px solid #6e4524; box-shadow: 0 0 0 1px #1e1008, 0 10px 24px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5); border-radius: 8px; }
+.panel > .lead, .panel > .empty2, .panel > .empty { color: #f3e2bc; }
+/* thẻ giấy menu sáng đóng khung gỗ sồi */
+.card { background: linear-gradient(180deg, var(--menu), var(--menu-2)); border: 4px solid #8a5a33; border-radius: 8px;
+  box-shadow: 0 0 0 1px #2a170b, 0 8px 18px rgba(0,0,0,.42), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 2px 8px rgba(110,70,30,.18); }
+.card::after { inset: 4px; border-style: solid; border-color: rgba(110, 70, 30, .22); border-radius: 4px; }
+.card.locked { background: linear-gradient(180deg, #d8ccb2, #c7baa0); }
+.grid > .card::before { opacity: .42; }
+.side .card { border-color: #7a4a25; }
+.dialog { background: linear-gradient(180deg, var(--menu), #e9d6ae); border: 5px solid #8a5a33; border-radius: 10px; box-shadow: 0 0 0 1px #1e1008, 0 24px 60px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.5); }
+.veil { background: radial-gradient(80% 60% at 50% 40%, rgba(30, 16, 8, .6), rgba(8, 4, 2, .88)); }
+.btn.ghost { background: linear-gradient(180deg, #fbf1d9, #e9d6ae); }
+.ticket { border-radius: 2px; }

@@ -348,7 +348,7 @@ function panelSim() {
   const ev = sim.events.slice(-40).reverse().map(e => '<li class="ev ' + e.k + '"><b>' + e.t + '</b> ' + esc(e.text) + '</li>').join('');
   const d = Game.demand(S);
   return '<section class="panel"><h2>' + (sim.done ? 'Hết giờ mở cửa' : 'Phục vụ khách · ' + Game.clock(sim.step)) + '</h2>'
-    + roomHtml(sim) + '<div class="card"><div class="prog"><i style="width:' + pct + '%"></i></div>'
+    + '<div class="card"><div class="prog"><i style="width:' + pct + '%"></i></div>'
     + '<div class="row"><span class="tag ok">Phục vụ ' + sim.served + '</span><span class="tag no">Bỏ về ' + sim.left + '</span><span class="tag">Thu ' + sim.income + ' ' + U + '</span>'
     + '<span class="tag">Chén sạch ' + Game.cleanWare(S) + '</span><span class="tag">Vệ sinh ' + Math.round(S.hygiene) + '</span><span class="tag in">Khách dự kiến: ' + d.label + '</span></div>'
     + (sim.done
