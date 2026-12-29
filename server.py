@@ -45,6 +45,33 @@ def write_json(name, obj):
     os.replace(tmp, os.path.join(DATA, name))
 
 
+SEASON_IDS = ('xuan', 'ha', 'thu', 'dong')
+
+
+def sub_for(folder, stem):
+    """Thư mục con để cất ảnh cho gọn: cảnh nền theo mùa; khách, ảnh nền sự kiện, ảnh kỷ niệm theo mã.
+    Chỉ để xếp cho gọn: mã ảnh vẫn lấy từ tên file, nằm ở thư mục con nào cũng được nhận."""
+    if folder == 'canh_nen':
+        se = stem.split('_')[0]
+        return se if se in SEASON_IDS else ''
+    if folder in ('khach', 'su_kien', 'ky_niem'):
+        head = stem.split('__')[0]
+        return head if SAFE.match(head) else ''
+    return ''
+
+
+def walk_images(root, folder):
+    """Duyệt mọi file ảnh trong images/<folder>/ (kể cả thư mục con): (đường dẫn tương đối, tên file, đường dẫn đầy đủ)."""
+    top = os.path.join(root, folder)
+    for dp, dn, fn in os.walk(top):
+        dn.sort()
+        for name in sorted(fn):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() in EXTS and SAFE.match(stem):
+                full = os.path.join(dp, name)
+                yield os.path.relpath(full, top).replace(os.sep, '/'), name, full
+
+
 def slot_to_path(slot):
     """'recipe:xoi' -> ('mon_an', 'xoi'); 'pond' -> ('dia_diem', 'ao_cau'); sai định dạng -> None"""
     if slot == 'pond':
@@ -98,22 +125,17 @@ def list_images():
     slots = {}
     for root in (CIMG, IMG):                 # ảnh của người chơi đè lên ảnh đi kèm nội dung
         for folder in FOLDERS:
-            d = os.path.join(root, folder)
-            if not os.path.isdir(d):
+            if not os.path.isdir(os.path.join(root, folder)):
                 continue
-            for name in sorted(os.listdir(d)):
-                stem, ext = os.path.splitext(name)
-                if ext.lower() in EXTS and SAFE.match(stem):
-                    slots[stem_to_slot(folder, stem)] = 'images/%s/%s?v=%d' % (folder, name, int(os.path.getmtime(os.path.join(d, name))))
+            for rel, name, full in walk_images(root, folder):
+                slots[stem_to_slot(folder, os.path.splitext(name)[0])] = 'images/%s/%s?v=%d' % (folder, rel, int(os.path.getmtime(full)))
     return jsonify(slots=slots)
 
 
 def remove_existing(folder, stem):
-    d = os.path.join(IMG, folder)
-    for ext in EXTS:
-        p = os.path.join(d, stem + ext)
-        if os.path.isfile(p):
-            os.remove(p)
+    for rel, name, full in list(walk_images(IMG, folder)):    # ở thư mục con nào cũng xóa
+        if os.path.splitext(name)[0] == stem:
+            os.remove(full)
 
 
 @app.post('/api/image')
@@ -125,10 +147,32 @@ def post_image():
     folder, stem = loc
     ext = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif'}.get((request.content_type or '').split(';')[0].strip(), '.webp')
     remove_existing(folder, stem)           # mỗi mã chỉ giữ một ảnh
-    path = os.path.join(IMG, folder, stem + ext)
+    sub = sub_for(folder, stem)
+    os.makedirs(os.path.join(IMG, folder, sub), exist_ok=True)
+    path = os.path.join(IMG, folder, sub, stem + ext)
     with open(path, 'wb') as f:
         f.write(body)
-    return jsonify(url='images/%s/%s%s?v=%d' % (folder, stem, ext, int(os.path.getmtime(path))))
+    return jsonify(url='images/%s/%s%s%s?v=%d' % (folder, sub + '/' if sub else '', stem, ext, int(os.path.getmtime(path))))
+
+
+@app.post('/api/images/tidy')
+def tidy_images():
+    """Chuyển các ảnh đang nằm thẳng trong images/<thư mục>/ vào thư mục con tương ứng.
+    Ảnh đã ở trong thư mục con (do người dùng tự xếp) thì giữ nguyên; trùng tên thì bỏ qua."""
+    moved = skipped = 0
+    for folder in FOLDERS:
+        for rel, name, full in list(walk_images(IMG, folder)):
+            if '/' in rel:
+                continue
+            sub = sub_for(folder, os.path.splitext(name)[0])
+            if not sub:
+                continue
+            dst_dir = os.path.join(IMG, folder, sub); dst = os.path.join(dst_dir, name)
+            if os.path.exists(dst):
+                skipped += 1; continue
+            os.makedirs(dst_dir, exist_ok=True)
+            shutil.move(full, dst); moved += 1
+    return jsonify(ok=True, moved=moved, skipped=skipped)
 
 
 @app.delete('/api/image')
@@ -201,12 +245,13 @@ def export_content():
         json.dump(d, f, ensure_ascii=False, indent=1)
     n = 0
     for folder in FOLDERS:
-        src = os.path.join(IMG, folder)
-        for name in os.listdir(src):
-            stem, ext = os.path.splitext(name)
-            if ext.lower() in EXTS and SAFE.match(stem):
-                os.makedirs(os.path.join(CIMG, folder), exist_ok=True)
-                shutil.copyfile(os.path.join(src, name), os.path.join(CIMG, folder, name)); n += 1
+        for rel, name, full in walk_images(IMG, folder):
+            dst = os.path.join(CIMG, folder, rel)
+            for r2, n2, f2 in list(walk_images(CIMG, folder)):          # bản cũ cùng mã nằm ở chỗ khác (chưa xếp thư mục) thì bỏ để khỏi trùng
+                if os.path.splitext(n2)[0] == os.path.splitext(name)[0] and r2 != rel:
+                    os.remove(f2)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(full, dst); n += 1
     info = local_info(); today = time.strftime('%Y.%m.%d')
     m = re.match(r'^(\d{4}\.\d{2}\.\d{2})-(\d+)$', str(info.get('version', '')))
     base = max(m.group(1), today) if m else today          # không bao giờ lùi số phiên bản, kể cả khi đồng hồ máy lệch

@@ -200,11 +200,18 @@ function wsList() {
       + '<h3>Ảnh đã tải cho mùa ' + esc((by(SEASONS, sc.se) || { name: sc.se }).name.toLowerCase()) + '</h3>'
       + (scenes ? '<div class="grid">' + scenes + '</div>' : '<p class="empty">Mùa này chưa có ảnh nào.</p>');
   }
-  return updExportCard() + '<div class="card form"><p>Sao chép toàn bộ món, nguyên liệu, mô tả và ảnh đã thêm để cất đi, hoặc dán dữ liệu cũ vào để khôi phục.</p>'
+  return updExportCard() + tidyCard() + '<div class="card form"><p>Sao chép toàn bộ món, nguyên liệu, mô tả và ảnh đã thêm để cất đi, hoặc dán dữ liệu cũ vào để khôi phục.</p>'
     + '<div class="row"><button class="btn" data-act="wscopy">Sao chép dữ liệu</button></div>'
     + (UI.exportText ? '<label>Dữ liệu (chọn hết và sao chép)<textarea readonly rows="4">' + esc(UI.exportText) + '</textarea></label>' : '')
     + '<label>Dán dữ liệu để khôi phục<textarea id="importbox" rows="3"></textarea></label>'
     + '<div class="row"><button class="btn ghost" data-act="wsimport">Khôi phục từ dữ liệu đã dán</button></div></div>';
+}
+
+/* chỉ bản chạy trên máy (file mode): xếp ảnh vào thư mục con cho gọn */
+function tidyCard() {
+  if (Workshop.status().mode !== 'file') return '';
+  return '<div class="card form"><h3>Sắp xếp lại ảnh</h3><p>Ảnh mới tải lên đã tự vào thư mục con (cảnh nền theo mùa; khách, ảnh nền sự kiện và ảnh kỷ niệm theo từng mã). Bấm nút dưới đây để chuyển nốt các ảnh cũ đang nằm lẫn trong thư mục chung. Ảnh bạn đã tự xếp vào thư mục con sẽ không bị đụng tới.</p>'
+    + '<div class="row"><button class="btn" data-act="wstidy">Sắp xếp lại ảnh</button></div></div>';
 }
 
 function panelWorkshop() {
@@ -284,6 +291,10 @@ const WS_HANDLERS = {
   },
   wstab: d => { WS.tab = d.id; UI.wsq = ''; },
   wsscenese: d => { WS.scene.se = d.id; },
+  wstidy: async () => {
+    try { const r = await Workshop.jpost('images/tidy'); await Workshop.rescan(); toast(r.ok ? 'Đã chuyển ' + r.moved + ' ảnh vào thư mục con' + (r.skipped ? ', bỏ qua ' + r.skipped + ' ảnh trùng tên.' : '.') : 'Không sắp xếp được.', !r.ok); }
+    catch (e) { toast(e.message || 'Không sắp xếp được.', true); }
+  },
   wsdelimg: async d => { try { await Workshop.removeImage(d.slot); toast('Đã bỏ ảnh.'); } catch (e) { toast(e.message, true); } },
   wscopy: async () => {
     const text = Workshop.exportJson();

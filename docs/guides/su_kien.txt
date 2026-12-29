@@ -6,3 +6,6 @@ Sau khi chép, tải lại trang game (F5) là thấy.
 ẢNH NỀN CỦA SỰ KIỆN. Tên file: <mã sự kiện>__<tên ảnh nền>.png, ví dụ sk_abc123__bep_toi.png
 Ảnh nền được tạo trong Xưởng > Sự kiện > Sửa > Ảnh nền của sự kiện, mã sự kiện hiện ở dòng của sự kiện.
 Trong sự kiện, mỗi câu thoại có thể chọn một ảnh nền, ảnh hiện phía trên khung thoại.
+
+XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con theo mã sự kiện, ví dụ sk_abc123/sk_abc123__bep_toi.png. Chép ở chỗ nào trong thư mục này game cũng nhận, miễn tên file đúng.
+Ảnh cũ nằm lẫn trong thư mục chung: vào Xưởng > Sao lưu > "Sắp xếp lại ảnh" để chuyển vào thư mục con.

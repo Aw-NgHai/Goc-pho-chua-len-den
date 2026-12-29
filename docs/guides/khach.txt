@@ -7,3 +7,6 @@ KHÁCH ĐẶC BIỆT. Ví dụ: khach_la.png
 Ảnh biểu cảm: tên khách + 2 dấu gạch dưới + tên biểu cảm, ví dụ khach_la__vui.png, khach_la__buon.png.
 Biểu cảm được tạo trong Xưởng > Khách > Sửa. Trong sự kiện, câu nào không chọn biểu cảm sẽ dùng ảnh khach_la.png.
   khach_la   (Khách lạ (mẫu))
+
+XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con theo mã khách, ví dụ khach_la/khach_la.png và khach_la/khach_la__vui.png. Chép ở chỗ nào trong thư mục này game cũng nhận, miễn tên file đúng.
+Ảnh cũ nằm lẫn trong thư mục chung: vào Xưởng > Sao lưu > "Sắp xếp lại ảnh" để chuyển vào thư mục con.
