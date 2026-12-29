@@ -8,5 +8,5 @@ KHÁCH ĐẶC BIỆT. Ví dụ: khach_la.png
 Biểu cảm được tạo trong Xưởng > Khách > Sửa. Trong sự kiện, câu nào không chọn biểu cảm sẽ dùng ảnh khach_la.png.
   khach_la   (Khách lạ (mẫu))
 
-XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con theo mã khách, ví dụ khach_la/khach_la.png và khach_la/khach_la__vui.png. Chép ở chỗ nào trong thư mục này game cũng nhận, miễn tên file đúng.
+XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con mang tên khách, ví dụ Lão phật gia/khach_la.png và Lão phật gia/khach_la__vui.png. Tên file (mã) mới là thứ game đọc; chép ở thư mục con nào trong đây game cũng nhận. Đổi tên khách sau này thì ảnh cũ vẫn nằm yên, bấm Sắp xếp lại ảnh để đổi tên thư mục theo.
 Ảnh cũ nằm lẫn trong thư mục chung: vào Xưởng > Sao lưu > "Sắp xếp lại ảnh" để chuyển vào thư mục con.

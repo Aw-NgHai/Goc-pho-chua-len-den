@@ -202,6 +202,20 @@ const Workshop = (() => {
   }
   const toDataUrl = b => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(new Error('Không đọc được ảnh.')); f.readAsDataURL(b); });
   const RAW_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  /* thư mục con cho ảnh lấy theo tên hiển thị: khách -> tên khách; ảnh nền và ảnh kỷ niệm của sự kiện -> tên sự kiện */
+  const cleanDir = x => String(x || '').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[. ]+|[. ]+$/g, '').slice(0, 50);
+  function dirNames(list, key) {
+    const names = {}, used = {};
+    list.forEach(x => { const b = cleanDir(x[key]) || x.id; names[x.id] = b; used[b] = (used[b] || 0) + 1; });
+    list.forEach(x => { if (used[names[x.id]] > 1) names[x.id] = names[x.id] + ' - ' + x.id; });   // trùng tên thì thêm mã cho khỏi lẫn
+    return names;
+  }
+  const dirMaps = () => { const ev = dirNames(STORY, 'title'); return { khach: dirNames(GUESTS, 'name'), su_kien: ev, ky_niem: ev }; };
+  function imgDirOf(slot) {
+    const m = /^(guest|event|memory):(.+)$/.exec(slot); if (!m) return '';
+    const id = m[2].split('__')[0], maps = dirMaps();
+    return (m[1] === 'guest' ? maps.khach : maps.su_kien)[id] || '';
+  }
   async function setImage(slot, file, max) {
     if (!file || !/^image\//.test(file.type)) throw new Error('Hãy chọn một file ảnh.');
     let url;
@@ -209,7 +223,7 @@ const Workshop = (() => {
       /* bản trên máy: lưu nguyên file gốc, không nén, ảnh giữ trọn độ nét */
       let body = file, type = file.type;
       if (!RAW_TYPES.includes(type) || file.size > 20 * 1024 * 1024) { body = await shrink(file, 2400, 0.95); type = 'image/webp'; }
-      const j = await api('image?slot=' + encodeURIComponent(slot), { method: 'POST', headers: { 'Content-Type': type }, body }).then(r => r.json());
+      const j = await api('image?slot=' + encodeURIComponent(slot) + '&dir=' + encodeURIComponent(imgDirOf(slot)), { method: 'POST', headers: { 'Content-Type': type }, body }).then(r => r.json());
       scanned[slot] = j.url; delete data.images[slot]; await persist(); return j.url;
     }
     if (mode === 'db') {
@@ -238,7 +252,7 @@ const Workshop = (() => {
   }
 
   return {
-    BASE, uid, setOrder, loadCache, connect, apply, syncState,
+    BASE, uid, setOrder, dirMaps, loadCache, connect, apply, syncState,
     setDesc, rescan, saveGuest, deleteGuest, saveStory, deleteStory, saveWeather, deleteWeather, saveRecipe, deleteRecipe, saveItem, deleteItem, setImage, removeImage, exportJson, importJson,
     get data() { return data; },
     imageSlots: () => Object.keys(Object.assign({}, mode === 'file' ? scanned : {}, data.images)),

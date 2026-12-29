@@ -210,7 +210,7 @@ function wsList() {
 /* chỉ bản chạy trên máy (file mode): xếp ảnh vào thư mục con cho gọn */
 function tidyCard() {
   if (Workshop.status().mode !== 'file') return '';
-  return '<div class="card form"><h3>Sắp xếp lại ảnh</h3><p>Ảnh mới tải lên đã tự vào thư mục con (cảnh nền theo mùa; khách, ảnh nền sự kiện và ảnh kỷ niệm theo từng mã). Bấm nút dưới đây để chuyển nốt các ảnh cũ đang nằm lẫn trong thư mục chung. Ảnh bạn đã tự xếp vào thư mục con sẽ không bị đụng tới.</p>'
+  return '<div class="card form"><h3>Sắp xếp lại ảnh</h3><p>Ảnh mới tải lên đã tự vào thư mục con (cảnh nền theo mùa; khách, ảnh nền sự kiện và ảnh kỷ niệm theo tên khách hoặc tên sự kiện). Bấm nút dưới đây để chuyển nốt các ảnh cũ đang nằm lẫn trong thư mục chung và đổi các thư mục đang mang mã (ví dụ khach_la) thành tên khách hoặc tên sự kiện. Ảnh bạn đã tự xếp vào thư mục con sẽ không bị đụng tới.</p>'
     + '<div class="row"><button class="btn" data-act="wstidy">Sắp xếp lại ảnh</button></div></div>';
 }
 
@@ -292,7 +292,7 @@ const WS_HANDLERS = {
   wstab: d => { WS.tab = d.id; UI.wsq = ''; },
   wsscenese: d => { WS.scene.se = d.id; },
   wstidy: async () => {
-    try { const r = await Workshop.jpost('images/tidy'); await Workshop.rescan(); toast(r.ok ? 'Đã chuyển ' + r.moved + ' ảnh vào thư mục con' + (r.skipped ? ', bỏ qua ' + r.skipped + ' ảnh trùng tên.' : '.') : 'Không sắp xếp được.', !r.ok); }
+    try { const r = await Workshop.jpost('images/tidy', { dirs: Workshop.dirMaps() }); await Workshop.rescan(); toast(r.ok ? 'Đã chuyển ' + r.moved + ' ảnh vào thư mục con' + (r.renamed ? ', đổi tên ' + r.renamed + ' thư mục theo tên khách hoặc sự kiện' : '') + (r.skipped ? ', bỏ qua ' + r.skipped + ' ảnh trùng tên.' : '.') : 'Không sắp xếp được.', !r.ok); }
     catch (e) { toast(e instanceof SyntaxError ? 'Máy chủ game đang chạy bản cũ. Hãy tắt cửa sổ đen, bấm lại start.bat rồi thử lại.' : (e.message || 'Không sắp xếp được.'), true); }
   },
   wsdelimg: async d => { try { await Workshop.removeImage(d.slot); toast('Đã bỏ ảnh.'); } catch (e) { toast(e.message, true); } },

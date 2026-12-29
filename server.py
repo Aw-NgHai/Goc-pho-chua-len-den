@@ -7,6 +7,7 @@ Dữ liệu lưu thành file ngay trong thư mục này:
   images/             ảnh, chia thư mục theo loại (xem images/HUONG_DAN.txt)
 """
 import hashlib, io, json, os, re, shutil, sys, tempfile, threading, time, urllib.request, webbrowser, zipfile
+from urllib.parse import quote
 from flask import Flask, request, jsonify, send_from_directory, abort
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -48,15 +49,29 @@ def write_json(name, obj):
 SEASON_IDS = ('xuan', 'ha', 'thu', 'dong')
 
 
-def sub_for(folder, stem):
-    """Thư mục con để cất ảnh cho gọn: cảnh nền theo mùa; khách, ảnh nền sự kiện, ảnh kỷ niệm theo mã.
+def clean_dir(name):
+    """Tên thư mục con lấy từ tên hiển thị (tên khách, tên sự kiện): bỏ ký tự Windows không cho dùng."""
+    t = re.sub(r'[\\/:*?"<>|#%\x00-\x1f]', ' ', str(name or ''))
+    return re.sub(r'\s+', ' ', t).strip().strip('. ')[:60]
+
+
+def existing_dir(folder, head):
+    """Ảnh cùng mã đã nằm trong thư mục con nào thì ảnh mới vào đó, để không bị tách đôi khi đổi tên."""
+    for rel, name, full in walk_images(IMG, folder):
+        if '/' in rel and os.path.splitext(name)[0].split('__')[0] == head:
+            return rel.split('/')[0]
+    return ''
+
+
+def sub_for(folder, stem, hint=''):
+    """Thư mục con để cất ảnh cho gọn: cảnh nền theo mùa; khách, ảnh nền sự kiện, ảnh kỷ niệm theo tên hiển thị (hint).
     Chỉ để xếp cho gọn: mã ảnh vẫn lấy từ tên file, nằm ở thư mục con nào cũng được nhận."""
     if folder == 'canh_nen':
         se = stem.split('_')[0]
         return se if se in SEASON_IDS else ''
     if folder in ('khach', 'su_kien', 'ky_niem'):
         head = stem.split('__')[0]
-        return head if SAFE.match(head) else ''
+        return existing_dir(folder, head) or clean_dir(hint) or (head if SAFE.match(head) else '')
     return ''
 
 
@@ -128,7 +143,7 @@ def list_images():
             if not os.path.isdir(os.path.join(root, folder)):
                 continue
             for rel, name, full in walk_images(root, folder):
-                slots[stem_to_slot(folder, os.path.splitext(name)[0])] = 'images/%s/%s?v=%d' % (folder, rel, int(os.path.getmtime(full)))
+                slots[stem_to_slot(folder, os.path.splitext(name)[0])] = 'images/%s/%s?v=%d' % (folder, quote(rel), int(os.path.getmtime(full)))
     return jsonify(slots=slots)
 
 
@@ -147,24 +162,45 @@ def post_image():
     folder, stem = loc
     ext = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif'}.get((request.content_type or '').split(';')[0].strip(), '.webp')
     remove_existing(folder, stem)           # mỗi mã chỉ giữ một ảnh
-    sub = sub_for(folder, stem)
+    sub = sub_for(folder, stem, request.args.get('dir', ''))
     os.makedirs(os.path.join(IMG, folder, sub), exist_ok=True)
     path = os.path.join(IMG, folder, sub, stem + ext)
     with open(path, 'wb') as f:
         f.write(body)
-    return jsonify(url='images/%s/%s%s%s?v=%d' % (folder, sub + '/' if sub else '', stem, ext, int(os.path.getmtime(path))))
+    return jsonify(url='images/%s/%s%s%s?v=%d' % (folder, quote(sub) + '/' if sub else '', stem, ext, int(os.path.getmtime(path))))
 
 
 @app.post('/api/images/tidy')
 def tidy_images():
-    """Chuyển các ảnh đang nằm thẳng trong images/<thư mục>/ vào thư mục con tương ứng.
-    Ảnh đã ở trong thư mục con (do người dùng tự xếp) thì giữ nguyên; trùng tên thì bỏ qua."""
-    moved = skipped = 0
+    """Xếp ảnh cho gọn: đổi tên thư mục mang mã (do bản trước tạo) thành tên hiển thị, rồi chuyển các ảnh đang nằm thẳng
+    trong images/<thư mục>/ vào thư mục con tương ứng. Ảnh đã ở thư mục con do người dùng tự xếp thì giữ nguyên; trùng tên thì bỏ qua."""
+    dirs = (request.get_json(silent=True) or {}).get('dirs') or {}
+    moved = skipped = renamed = 0
+    for folder, mp in dirs.items():
+        if folder not in ('khach', 'su_kien', 'ky_niem') or not isinstance(mp, dict):
+            continue
+        for _id, name in mp.items():
+            new = clean_dir(name)
+            if not new or new == _id or not SAFE.match(str(_id)):
+                continue
+            old_p, new_p = os.path.join(IMG, folder, _id), os.path.join(IMG, folder, new)
+            if not os.path.isdir(old_p):
+                continue
+            if not os.path.exists(new_p):
+                os.rename(old_p, new_p); renamed += 1
+            else:   # đã có thư mục tên mới: gộp ảnh sang (không đè), thư mục mã trống thì bỏ
+                for fn in os.listdir(old_p):
+                    if not os.path.exists(os.path.join(new_p, fn)):
+                        shutil.move(os.path.join(old_p, fn), os.path.join(new_p, fn))
+                try: os.rmdir(old_p); renamed += 1
+                except OSError: pass
     for folder in FOLDERS:
+        mp = dirs.get(folder) if isinstance(dirs.get(folder), dict) else {}
         for rel, name, full in list(walk_images(IMG, folder)):
             if '/' in rel:
                 continue
-            sub = sub_for(folder, os.path.splitext(name)[0])
+            stem = os.path.splitext(name)[0]
+            sub = sub_for(folder, stem, mp.get(stem.split('__')[0], ''))
             if not sub:
                 continue
             dst_dir = os.path.join(IMG, folder, sub); dst = os.path.join(dst_dir, name)
@@ -172,7 +208,7 @@ def tidy_images():
                 skipped += 1; continue
             os.makedirs(dst_dir, exist_ok=True)
             shutil.move(full, dst); moved += 1
-    return jsonify(ok=True, moved=moved, skipped=skipped)
+    return jsonify(ok=True, moved=moved, skipped=skipped, renamed=renamed)
 
 
 @app.delete('/api/image')

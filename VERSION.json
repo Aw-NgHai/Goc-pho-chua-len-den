@@ -1,4 +1,4 @@
 {
- "version": "2026.12.30-2",
- "notes": "Báo lỗi dễ hiểu khi máy chủ game chưa khởi động lại."
+ "version": "2026.12.30-3",
+ "notes": "Thư mục ảnh đặt theo tên khách và tên sự kiện; nút Sắp xếp lại ảnh đổi tên thư mục cũ."
 }

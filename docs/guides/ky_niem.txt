@@ -7,5 +7,5 @@ Sau khi chép, tải lại trang game (F5) là thấy.
 Mỗi lối kết thúc của sự kiện có một ảnh riêng. Tạo trong Xưởng > Sự kiện > Sửa > Ảnh kỷ niệm, tên file hiện ngay dưới từng ảnh.
 Ảnh hiện ra khi sự kiện kết thúc ở lối đó và được cất vào tab Album.
 
-XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con theo mã sự kiện, ví dụ sk_abc123/sk_abc123__n3.png. Chép ở chỗ nào trong thư mục này game cũng nhận, miễn tên file đúng.
+XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con mang tên sự kiện, ví dụ Gặp lão phật gia/sk_abc123__n3.png. Tên file (mã) mới là thứ game đọc; chép ở thư mục con nào trong đây game cũng nhận.
 Ảnh cũ nằm lẫn trong thư mục chung: vào Xưởng > Sao lưu > "Sắp xếp lại ảnh" để chuyển vào thư mục con.
