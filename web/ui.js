@@ -112,6 +112,8 @@ function sceneSvg(se, wid, time, hyg) {
   if (se === 'xuan' && wid !== 'mua') o += fall(10, x => '<circle cx="' + x + '" cy="0" r="3.2" fill="#ffc2d9"/>', [6, 1]);
   return o + '</svg>';
 }
+/* trang trí mặt tiền: mành noren, đèn lồng. Chỉ là hình phủ lên, không đổi bố cục */
+const DECOR = '<div class="noren" aria-hidden="true">' + '<i></i>'.repeat(9) + '</div><span class="lantern l1" aria-hidden="true"></span><span class="lantern l2" aria-hidden="true"></span>';
 function sceneHtml() {
   /* đang ở tab Xưởng > Khung cảnh nền: khung cảnh phía trên hiện thử đúng ô đang chọn để canh kích thước */
   const preview = UI.tab === 'workshop' && !UI.form && typeof WS !== 'undefined' && WS.tab === 'scene';
@@ -129,7 +131,7 @@ function sceneHtml() {
   const img = Workshop.img('scene:' + key) || Workshop.img('scene:' + se + '_all_' + time) || SCENE_IMAGES[key];
   return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + time + '">'
     + (img ? '<img class="scene-img" src="' + esc(img) + '" alt="Cảnh quán">' : sceneSvg(se, S.weather, time, S.hygiene))
-    + '<div class="scene-tag">' + Game.weekday(S) + ' · ' + clockTxt + ' · ' + wName(S.weather) + ' · ' + Math.round(Game.tempNow(S)) + '°C</div></div>';
+    + DECOR + '<div class="scene-tag">' + Game.weekday(S) + ' · ' + clockTxt + ' · ' + wName(S.weather) + ' · ' + Math.round(Game.tempNow(S)) + '°C</div></div>';
 }
 
 /* ---------- thanh trên ---------- */
@@ -311,28 +313,35 @@ function panelBook() {
 
 /* ---------- simulation phục vụ ---------- */
 /* ---------- cảnh quán lúc phục vụ ---------- */
-/* hình khách tạm bằng SVG đơn giản, mỗi kiểu một màu tóc và áo; sau này thay bằng ảnh vẽ */
-const PATRON_LOOKS = [['#3b2a20', '#e8553d'], ['#1f1f2e', '#3c8d7a'], ['#8a5a2b', '#5b7fd1'], ['#2b2b2b', '#e0a93b'], ['#b0b0b8', '#9a6bb5'], ['#5a2f1b', '#d86f9a']];
+/* khách là bóng người mờ như trong tranh: chỉ đổi kiểu tóc, nên không lộ nét vẽ. Sau này có ảnh bạn vẽ thì thay chỗ này */
 function patronSvg(av) {
-  const [hair, shirt] = PATRON_LOOKS[(av || 0) % PATRON_LOOKS.length];
-  return '<svg class="patron" viewBox="0 0 48 56" aria-hidden="true"><ellipse cx="24" cy="50" rx="17" ry="12" fill="' + shirt + '" stroke="#2a1a14" stroke-width="2"/>'
-    + '<circle cx="24" cy="22" r="13" fill="#f6d2b0" stroke="#2a1a14" stroke-width="2"/><path d="M11 21 Q12 7 24 8 Q37 7 37 21 Q31 13 24 14 Q17 13 11 21Z" fill="' + hair + '" stroke="#2a1a14" stroke-width="2"/>'
-    + '<circle cx="19" cy="24" r="1.7" fill="#2a1a14"/><circle cx="29" cy="24" r="1.7" fill="#2a1a14"/><path d="M20 30 Q24 33 28 30" stroke="#2a1a14" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+  const k = (av || 0) % 6, hair = [
+    '<path d="M10 20 Q12 6 24 6 Q36 6 38 20 Q32 13 24 13 Q16 13 10 20Z"/>',                                  // tóc ngắn
+    '<circle cx="24" cy="5" r="5"/><path d="M10 20 Q12 7 24 8 Q36 7 38 20 Q32 13 24 14 Q16 13 10 20Z"/>',    // búi cao
+    '<path d="M9 40 Q6 10 24 6 Q42 10 39 40 L34 40 Q36 16 24 14 Q12 16 14 40Z"/>',                            // tóc dài
+    '<path d="M8 17 Q24 2 40 17 L44 19 L4 19Z"/>',                                                             // nón
+    '<path d="M11 19 Q10 3 24 4 Q38 3 37 19 Q32 11 24 12 Q16 11 11 19Z"/><rect x="21" y="0" width="6" height="6" rx="3"/>', // tóc dựng
+    '<path d="M10 20 Q12 6 24 6 Q36 6 38 20 Q32 13 24 13 Q16 13 10 20Z"/><path d="M36 14 Q46 18 42 34 Q40 24 34 20Z"/>' // đuôi ngựa
+  ][k];
+  return '<svg class="patron" viewBox="0 0 48 60" aria-hidden="true"><g fill="currentColor"><path d="M2 60 Q4 38 24 36 Q44 38 46 60Z"/><circle cx="24" cy="24" r="12"/>' + hair + '</g></svg>';
 }
-const dishTag = id => { const r = id && Game.recipe(id); return r ? '<span class="pt-dish">' + (imgFor('recipe:' + r.id, r.img) ? '<img src="' + esc(imgFor('recipe:' + r.id, r.img)) + '" alt="">' : '') + esc(r.name) + '</span>' : ''; };
+const BOWL = '<svg class="bowl" viewBox="0 0 40 24" aria-hidden="true"><ellipse cx="20" cy="19" rx="17" ry="4.5" fill="#e9dcc0" stroke="#6b4a33" stroke-width="1.2"/><path d="M7 14 Q20 2 33 14 Q20 20 7 14Z" fill="#c98a4b" stroke="#6b4a33" stroke-width="1.2"/></svg>';
+const STEAM = '<span class="steam"><i></i><i></i><i></i></span>';
+const dishPic = id => { const r = id && Game.recipe(id), im = r && imgFor('recipe:' + r.id, r.img); return im ? '<img class="plate-img" src="' + esc(im) + '" alt="">' : BOWL; };
+const dishTag = id => { const r = id && Game.recipe(id); return r ? '<span class="pt-dish">' + esc(r.name) + '</span>' : ''; };
 function roomHtml(sim) {
   const bg = imgFor('room:tiem', (by(ROOMS, 'tiem') || {}).img), tod = Game.timeOfDay(S);
   const seats = (sim.seats || Array(CONFIG.service.seats).fill(null)).map(x => '<div class="seat' + (x ? ' on' : '') + '">'
-    + (x ? patronSvg(x.av) : '<span class="chair">ghế trống</span>') + '<i class="table"></i>' + (x ? dishTag(x.dish) : '') + '</div>').join('');
-  return '<div class="room t-' + tod + '"' + (bg ? ' style="background-image:url(' + esc(bg) + ')"' : '') + '><div class="room-in">' + seats + '</div></div>';
+    + (x ? patronSvg(x.av) : '') + '<div class="table">' + (x ? dishPic(x.dish) + STEAM : '<span class="chair">trống</span>') + '</div>' + (x ? dishTag(x.dish) : '') + '</div>').join('');
+  return '<div class="room t-' + tod + '" data-time="' + tod + '"' + (bg ? ' style="background-image:url(' + esc(bg) + ')"' : '') + '>' + DECOR + '<div class="room-in">' + seats + '</div></div>';
 }
-/* thẻ nhỏ cho từng khách vừa đến hoặc bỏ về ở bước này */
+/* mỗi khách vừa đến hoặc bỏ về là một phiếu order giấy kraft */
 function patronCards(sim) {
   const L = sim.last || [];
   if (!L.length) return '<p class="empty2">Chưa có khách mới.</p>';
   return '<div class="pcards">' + L.map(c => c.k === 'serve'
-    ? '<div class="pcard ok">' + patronSvg(c.av) + '<div><b>Khách mới</b>' + dishTag(c.dish) + '<span class="tag ok">+' + c.price + ' ' + U + '</span>' + (c.seat < 0 ? '<span class="empty">mang đi</span>' : '') + '</div></div>'
-    : '<div class="pcard no">' + patronSvg(c.av) + '<div><b>Bỏ về</b><span class="empty">' + esc(c.why) + '</span></div></div>').join('') + '</div>';
+    ? '<div class="ticket">' + '<div class="tk-head">ORDER</div>' + '<div class="tk-body">' + patronSvg(c.av) + '<div><b>' + esc((Game.recipe(c.dish) || { name: '' }).name) + '</b><span class="tk-price">' + c.price + ' ' + U + '</span>' + (c.seat < 0 ? '<span class="tk-note">mang đi</span>' : '') + '</div></div></div>'
+    : '<div class="ticket void"><div class="tk-head">ORDER HỦY</div><div class="tk-body">' + patronSvg(c.av) + '<div><span class="tk-note">' + esc(c.why) + '</span></div></div><span class="stamp-void">BỎ VỀ</span></div>').join('') + '</div>';
 }
 function panelSim() {
   const sim = S.sim, pct = Math.round(sim.step / CONFIG.service.steps * 100);
