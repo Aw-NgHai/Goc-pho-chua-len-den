@@ -49,16 +49,17 @@ function recipeForm(f) {
 let gKey = 0;
 const nextKey = () => 'k' + (++gKey);
 function guestFormFrom(g) {
-  return { type: 'guest', isNew: false, d: { id: g.id, name: g.name, alias: g.alias || '', exprs: (g.exprs || []).map(x => ({ id: x.id, name: x.name })) } };
+  return { type: 'guest', isNew: false, d: { id: g.id, name: g.name, alias: g.alias || '', age: g.age || '', job: g.job || '', traits: g.traits || '', fav: g.fav || '',
+    intro: Workshop.desc('guest:' + g.id, defaultDesc('guest:' + g.id)), exprs: (g.exprs || []).map(x => ({ id: x.id, name: x.name })) } };
 }
-function newGuestForm() { return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', exprs: [] } }; }
+function newGuestForm() { return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', age: '', job: '', traits: '', fav: '', intro: '', exprs: [] } }; }
 const exprSel = (d, attrs, cur) => '<select ' + attrs + '>' + opt('', 'Ảnh mặc định', cur) + d.exprs.map(x => opt(x.id, x.name, cur)).join('') + '</select>';
 const EXPR_QUICK = ['Bình thường', 'Vui', 'Buồn', 'Ngạc nhiên', 'Giận', 'Ngại ngùng'];
 const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
 function exprBlock(d) {
   const rows = d.exprs.map((x, i) => {
     const slot = 'guest:' + d.id + '__' + x.id, cur = imgFor(slot);
-    return '<div class="expr-row">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '<div>'
+    return '<div class="expr-row" data-df="exprs" data-di="' + i + '">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '<div>' + dragHandle()
       + '<label>Tên biểu cảm<input type="text" data-xn="' + i + '" value="' + esc(x.name) + '"></label>'
       + '<span class="empty">tên file ảnh: ' + esc(d.id) + '__' + esc(x.id) + '.png</span><div class="row">' + upBtn(slot, 520)
       + (Workshop.img(slot) ? '<button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(slot) + '">' + (Workshop.status().mode === 'file' ? 'Xóa file ảnh' : 'Dùng ảnh gốc') + '</button>' : '')
@@ -73,7 +74,12 @@ function guestForm(f) {
   return '<section class="panel"><h2>' + (f.isNew ? 'Thêm khách mới' : 'Sửa khách: ' + esc(d.name)) + '</h2><div class="card form">'
     + '<label>Tên khách<input type="text" data-f="name" value="' + esc(d.name) + '" maxlength="40"></label>'
     + '<label>Tên khi chưa gặp (hiện trong Sổ tay, để trống thì hiện ???)<input type="text" data-f="alias" value="' + esc(d.alias) + '" maxlength="30"></label>'
-    + '<p class="empty2">Khách chỉ là một nhân vật (tên, ảnh, biểu cảm). Việc khách xuất hiện khi nào và nói những gì được soạn trong tab Sự kiện. Mô tả khách điền ở dòng của khách sau khi lưu.</p>'
+    + '<p class="empty2">Khách là một nhân vật. Việc khách xuất hiện khi nào và nói những gì được soạn trong tab Sự kiện. Thông tin dưới đây chỉ hiện trong Sổ tay sau khi người chơi đã gặp khách.</p>'
+    + '<div class="fxrow"><label>Tuổi<input type="text" data-f="age" value="' + esc(d.age) + '" maxlength="20" placeholder="ví dụ: 34 tuổi"></label>'
+    + '<label>Nghề nghiệp<input type="text" data-f="job" value="' + esc(d.job) + '" maxlength="40" placeholder="ví dụ: thợ may"></label></div>'
+    + '<label>Giới thiệu ngắn (hiện trong Sổ tay, gõ {ten} để chèn tên nhân vật)<textarea rows="3" data-f="intro" maxlength="600">' + esc(d.intro) + '</textarea></label>'
+    + '<label>Tính cách và sở thích<textarea rows="2" data-f="traits" maxlength="200">' + esc(d.traits) + '</textarea></label>'
+    + '<label>Món yêu thích<select data-f="fav">' + opt('', 'Chưa chọn', d.fav) + RECIPES.map(r => opt(r.id, r.name, d.fav)).join('') + '</select></label>'
     + '<div><b>Ảnh khách</b>' + pic(imgFor('guest:' + d.id), d.name || 'khách') + '<div class="row">' + upBtn('guest:' + d.id) + '</div></div>'
     + exprBlock(d)
     + '<div class="row"><button class="btn leaf" data-act="wssaveguest">Lưu khách</button><button class="btn ghost" data-act="wscancel">Hủy</button></div>'
@@ -85,7 +91,9 @@ async function saveGuestForm() {
   if (!name) return toast('Hãy nhập tên khách.', true);
   if (d.exprs.some(x => !String(x.name || '').trim())) return toast('Có biểu cảm chưa có tên.', true);
   const g = { id: d.id, name, alias: String(d.alias || '').trim().slice(0, 30), exprs: d.exprs.map(x => ({ id: x.id, name: String(x.name).trim() })) };
-  try { await Workshop.saveGuest(g); UI.form = null; toast('Đã lưu khách ' + name + '.'); }
+  [['age', 40], ['job', 40], ['traits', 200]].forEach(([k, n]) => { const v = String(d[k] || '').trim().slice(0, n); if (v) g[k] = v; });
+  if (d.fav && by(RECIPES, d.fav)) g.fav = d.fav;
+  try { await Workshop.setDesc('guest:' + d.id, d.intro); await Workshop.saveGuest(g); UI.form = null; toast('Đã lưu khách ' + name + '.'); }
   catch (e) { toast(e.message || 'Không lưu được.', true); }
 }
 
@@ -117,12 +125,12 @@ const WS_SEARCHABLE = ['recipe', 'item', 'guest', 'place', 'weather'];
 const wsNorm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 /* một dòng ảnh + mô tả; actions là các nút phụ (Sửa, Xóa...) */
-function entryRow(slot, name, id, fallbackImg, max, actions, noImage) {
+function entryRow(slot, name, id, fallbackImg, max, actions, noImage, dk) {
   const cur = imgFor(slot, fallbackImg), desc = Workshop.desc(slot, defaultDesc(slot));
   const q = wsNorm(name + ' ' + id + ' ' + desc), hide = UI.wsq && q.indexOf(wsNorm(UI.wsq)) < 0;
-  return '<div class="entry' + (noImage ? ' noimg' : '') + '" data-q="' + esc(q) + '"' + (hide ? ' hidden' : '') + '>'
+  return '<div class="entry' + (noImage ? ' noimg' : '') + '" data-q="' + esc(q) + '"' + (hide ? ' hidden' : '') + (dk ? ' data-dk="' + dk + '" data-did="' + esc(id) + '"' : '') + '>'
     + (noImage ? '' : '<div class="entry-img">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '</div>')
-    + '<div class="entry-main"><div><b>' + esc(name) + '</b> <span class="empty">' + (noImage ? '' : 'tên file ảnh: ') + esc(id) + (noImage ? '' : '.png') + '</span></div>'
+    + '<div class="entry-main"><div>' + (dk ? dragHandle() : '') + '<b>' + esc(name) + '</b> <span class="empty">' + (noImage ? '' : 'tên file ảnh: ') + esc(id) + (noImage ? '' : '.png') + '</span></div>'
     + '<textarea rows="2" data-desc="' + esc(slot) + '" placeholder="Chưa có mô tả" aria-label="Mô tả ' + esc(name) + '">' + esc(desc) + '</textarea>'
     + '<div class="row">' + (noImage ? '' : upBtn(slot, max) + (Workshop.img(slot) ? '<button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(slot) + '">' + (Workshop.status().mode === 'file' ? 'Xóa file ảnh' : 'Dùng ảnh gốc') + '</button>' : '')) + (actions || '') + '</div></div></div>';
 }
@@ -139,13 +147,13 @@ function wsList() {
       const builtin = Workshop.isBuiltinRecipe(r.id), custom = Workshop.isCustomRecipe(r.id);
       return entryRow('recipe:' + r.id, r.name, r.id, r.img, 520,
         '<button class="btn small" data-act="wsrecipeedit" data-id="' + r.id + '">Sửa công thức</button>'
-        + (custom ? '<button class="btn small ghost" data-act="wsrecipedel" data-id="' + r.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa món') + '</button>' : ''));
+        + (custom ? '<button class="btn small ghost" data-act="wsrecipedel" data-id="' + r.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa món') + '</button>' : ''), false, 'recipes');
     }).join('');
     return wsToolbar('<button class="btn leaf" data-act="wsrecipenew">Thêm món mới</button>') + '<div class="entries">' + rows + '</div>';
   }
   if (t === 'item') {
     const rows = ITEMS.map(i => entryRow('item:' + i.id, i.name, i.id, null, 256,
-      Workshop.isCustomItem(i.id) ? '<button class="btn small" data-act="wsitemedit" data-id="' + i.id + '">Sửa</button><button class="btn small ghost" data-act="wsitemdel" data-id="' + i.id + '">Xóa</button>' : '')).join('');
+      Workshop.isCustomItem(i.id) ? '<button class="btn small" data-act="wsitemedit" data-id="' + i.id + '">Sửa</button><button class="btn small ghost" data-act="wsitemdel" data-id="' + i.id + '">Xóa</button>' : '', false, 'items')).join('');
     return wsToolbar('<button class="btn leaf" data-act="wsitemnew">Thêm nguyên liệu mới</button>') + '<div class="entries">' + rows + '</div>';
   }
   if (t === 'story') return storyList();
@@ -155,7 +163,7 @@ function wsList() {
       const builtin = Workshop.isBuiltinGuest(g.id), custom = Workshop.isCustomGuest(g.id);
       return entryRow('guest:' + g.id, g.name, g.id, g.img, 520,
         '<button class="btn small" data-act="wsguestedit" data-id="' + g.id + '">Sửa</button>'
-        + (custom ? '<button class="btn small ghost" data-act="wsguestdel" data-id="' + g.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa khách') + '</button>' : ''));
+        + (custom ? '<button class="btn small ghost" data-act="wsguestdel" data-id="' + g.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa khách') + '</button>' : ''), false, 'guests');
     }).join('');
     return wsToolbar('<button class="btn leaf" data-act="wsguestnew">Thêm khách mới</button>') + '<div class="entries">' + rows + '</div>';
   }

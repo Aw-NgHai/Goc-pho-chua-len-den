@@ -7,7 +7,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const Workshop = (() => {
   const BASE = { recipes: clone(RECIPES), items: clone(ITEMS), crops: clone(CROPS), books: clone(BOOKS), guests: clone(GUESTS), story: clone(STORY), weather: clone(WEATHER), wbs: clone(WEATHER_BY_SEASON), tw: clone(TEMP.weather) };
   const LKEY = 'goc-pho-workshop-v1', OLD_LKEY = 'quan-chau-workshop-v1';
-  const blank = () => ({ recipes: [], items: [], crops: [], guests: [], story: [], weather: [], images: {}, descs: {} });
+  const blank = () => ({ recipes: [], items: [], crops: [], guests: [], story: [], weather: [], images: {}, descs: {}, order: {} });
   let data = blank(), dirty = false, mode = 'local', dbDoc = null, assetsApi = null;
   let info = {};
   let content = null;   // nội dung tác giả gửi kèm bản game (content/workshop.json), nằm dưới dữ liệu riêng của người chơi
@@ -41,6 +41,7 @@ const Workshop = (() => {
     });
     if (d && d.images && typeof d.images === 'object') o.images = d.images;
     if (d && d.descs && typeof d.descs === 'object') o.descs = d.descs;
+    if (d && d.order && typeof d.order === 'object') o.order = d.order;
     return o;
   };
 
@@ -50,9 +51,19 @@ const Workshop = (() => {
   }
   /* gộp theo mã: mục của người chơi đè mục cùng mã của tác giả */
   const eff = k => { const a = ((content && content[k]) || []).slice(); (data[k] || []).forEach(x => { const i = a.findIndex(y => y.id === x.id); if (i >= 0) a[i] = Object.assign({}, a[i], x); else a.push(x); }); return a; };
+  /* thứ tự do người dùng kéo: mã nào chưa có trong danh sách thứ tự thì nằm cuối, giữ nguyên thứ tự cũ với nhau */
+  const sortBy = (arr, k) => {
+    const o = (data.order && data.order[k]) || (content && content.order && content.order[k]) || [];
+    if (!o.length) return;
+    const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e9 : i; };
+    const tmp = arr.map((x, i) => [x, i]).sort((a, b) => (pos(a[0].id) - pos(b[0].id)) || (a[1] - b[1]));
+    arr.length = 0; tmp.forEach(p => arr.push(p[0]));
+  };
+  async function setOrder(kind, ids) { data.order = Object.assign({}, data.order, { [kind]: ids.slice() }); await persist(); }
   function apply() {
     mix(RECIPES, BASE.recipes, eff('recipes')); mix(ITEMS, BASE.items, eff('items')); mix(CROPS, BASE.crops, eff('crops')); mix(GUESTS, BASE.guests, eff('guests')); mix(STORY, BASE.story, eff('story'));
     mix(WEATHER, BASE.weather, eff('weather'));
+    sortBy(RECIPES, 'recipes'); sortBy(ITEMS, 'items'); sortBy(GUESTS, 'guests'); sortBy(STORY, 'story'); sortBy(WEATHER, 'weather');
     SEASONS.forEach(se => { WEATHER_BY_SEASON[se.id] = clone(BASE.wbs[se.id] || {}); });
     Object.keys(TEMP.weather).forEach(k => delete TEMP.weather[k]); Object.assign(TEMP.weather, clone(BASE.tw));
     WEATHER.forEach(x => {
@@ -214,7 +225,7 @@ const Workshop = (() => {
   }
 
   /* ---- sao lưu ---- */
-  const exportJson = () => JSON.stringify({ v: 1, recipes: data.recipes, items: data.items, crops: data.crops, guests: data.guests, story: data.story, weather: data.weather, images: data.images, descs: data.descs });
+  const exportJson = () => JSON.stringify({ v: 1, recipes: data.recipes, items: data.items, crops: data.crops, guests: data.guests, story: data.story, weather: data.weather, images: data.images, descs: data.descs, order: data.order });
   async function setDesc(slot, text) {
     const t = String(text || '').trim();
     if (t) data.descs[slot] = t.slice(0, 600); else delete data.descs[slot];
@@ -227,7 +238,7 @@ const Workshop = (() => {
   }
 
   return {
-    BASE, uid, loadCache, connect, apply, syncState,
+    BASE, uid, setOrder, loadCache, connect, apply, syncState,
     setDesc, rescan, saveGuest, deleteGuest, saveStory, deleteStory, saveWeather, deleteWeather, saveRecipe, deleteRecipe, saveItem, deleteItem, setImage, removeImage, exportJson, importJson,
     get data() { return data; },
     imageSlots: () => Object.keys(Object.assign({}, mode === 'file' ? scanned : {}, data.images)),

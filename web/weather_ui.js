@@ -16,7 +16,7 @@ function weatherList() {
     return entryRow('weather:' + w.id, w.name, w.id, null, 0,
       '<span class="empty2">Khách ×' + w.customers + (w.rain ? ', có mưa' : '') + ', nhiệt độ ' + ((TEMP.weather[w.id] || 0) > 0 ? '+' : '') + (TEMP.weather[w.id] || 0) + '°C, hay gặp vào: ' + esc(seas) + '.</span>'
       + '<button class="btn small" data-act="wsweatheredit" data-id="' + w.id + '">Sửa</button>'
-      + (custom ? '<button class="btn small ghost" data-act="wsweatherdel" data-id="' + w.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa') + '</button>' : ''), true);
+      + (custom ? '<button class="btn small ghost" data-act="wsweatherdel" data-id="' + w.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa') + '</button>' : ''), true, 'weather');
   }).join('');
   return wsToolbar('<button class="btn leaf" data-act="wsweathernew">Thêm thời tiết mới</button>') + '<div class="entries">' + rows + '</div>'
     + '<p class="empty2">Ảnh cảnh cho từng thời tiết tải ở tab "Khung cảnh nền". Thời tiết bạn thêm chưa có ảnh thì game vẽ tạm như trời mưa (nếu có mưa) hoặc nhiều mây.</p>';

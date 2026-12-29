@@ -68,7 +68,9 @@ function codexDetail(key) {
     facts = '<table class="info">' + dRow('Nguồn', srcName[it.source] || it.source) + (it.price ? dRow('Giá mua', it.price + ' ' + U) : '') + (it.sell ? dRow('Giá bán lại', it.sell + ' ' + U) : '')
       + dRow('Đang có', Game.have(S, id)) + dRow('Dùng cho món', used.length ? used.map(esc).join(', ') : 'chưa món nào') + '</table>';
   } else if (kind === 'guest' && !e.locked) {
-    facts = '<table class="info">' + dRow('Đã gặp', 'Rồi') + '</table>';
+    const g = by(GUESTS, id), fav = g && g.fav && by(RECIPES, g.fav);
+    facts = '<table class="info">' + (g && g.age ? dRow('Tuổi', esc(g.age)) : '') + (g && g.job ? dRow('Nghề nghiệp', esc(g.job)) : '')
+      + (g && g.traits ? dRow('Tính cách, sở thích', esc(T(g.traits))) : '') + (fav ? dRow('Món yêu thích', esc(fav.name)) : '') + dRow('Đã gặp', 'Rồi') + '</table>';
   } else if (kind === 'room') {
     const r = by(ROOMS, id); facts = '<table class="info">' + dRow('Mở khóa', esc(r.unlock)) + dRow('Tình trạng', Game.roomDone(S, id) ? 'Đã dọn xong' : (S.rooms[id] || 0) + '/' + r.steps + ' lần dọn') + '</table>';
   } else if (kind === 'weather') {

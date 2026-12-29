@@ -69,7 +69,7 @@ function storyList() {
   const rows = STORY.map(e => {
     const custom = Workshop.data.story.some(x => x.id === e.id), g = e.guest ? by(GUESTS, e.guest) : null;
     const nn = Object.keys(Game.evFlow(e).nodes).length, tm = EV_TIMES.find(x => x[0] === (e.time || 'any'));
-    return '<div class="card story-item"><h3>' + esc(e.title) + '</h3>'
+    return '<div class="card story-item" data-dk="story" data-did="' + esc(e.id) + '"><h3>' + dragHandle() + esc(e.title) + '</h3>'
       + '<p class="empty">mã: ' + esc(e.id) + ' · ' + nn + ' câu' + (g ? ' · khách: ' + esc(g.name) : '') + '</p>'
       + '<p><b>Khi:</b> ' + esc((e.when || []).map(condText).join(' và ') || 'luôn') + '</p>'
       + '<p><b>Lúc nào:</b> ' + esc(tm ? tm[1] : '') + '</p>'
@@ -104,7 +104,7 @@ function condRow(d, c, i) {
 function bgBlock(d) {
   const rows = d.bgs.map((x, i) => {
     const slot = 'event:' + d.id + '__' + x.id, cur = imgFor(slot);
-    return '<div class="expr-row">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '<div>'
+    return '<div class="expr-row" data-df="bgs" data-di="' + i + '">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '<div>' + dragHandle()
       + '<label>Tên ảnh nền<input type="text" data-eb="' + i + '" value="' + esc(x.name) + '"></label>'
       + '<span class="empty">tên file ảnh: ' + esc(d.id) + '__' + esc(x.id) + '.png</span><div class="row">' + upBtn(slot, 1600)
       + (Workshop.img(slot) ? '<button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(slot) + '">' + (Workshop.status().mode === 'file' ? 'Xóa file ảnh' : 'Dùng ảnh gốc') + '</button>' : '')
@@ -122,7 +122,7 @@ function nodeEdit(d, n, i) {
   const whoSel = '<select data-en="' + i + '" data-enf="who">' + opt('', 'Lời kể (không có người nói)', n.who) + opt('nv', 'Nhân vật chính', n.who) + GUESTS.map(x => opt(x.id, x.name, n.who)).join('') + '</select>';
   const choices = n.choices.map((c, j) => {
     const id = i + '.' + j;
-    return '<div class="choice-edit"><label>Lựa chọn của người chơi<input type="text" data-ec="' + id + '" data-ecf="text" value="' + esc(c.text) + '"></label>'
+    return '<div class="choice-edit" data-df="choices:' + i + '" data-di="' + j + '">' + dragHandle() + '<label>Lựa chọn của người chơi<input type="text" data-ec="' + id + '" data-ecf="text" value="' + esc(c.text) + '"></label>'
       + '<label>Sau lựa chọn này<select data-ec="' + id + '" data-ecf="next">' + opt('', 'Kết thúc sự kiện', c.next) + others.map(x => opt(x.key, 'Sang ' + label(x.key).toLowerCase(), c.next)).join('') + '</select></label>'
       + '<div class="fxrow"><label>Chữa lành<input type="number" data-ec="' + id + '" data-ecf="mood" value="' + esc(c.mood) + '"></label>'
       + '<label>Tiền (' + U + ')<input type="number" data-ec="' + id + '" data-ecf="money" value="' + esc(c.money) + '"></label>'
@@ -131,7 +131,7 @@ function nodeEdit(d, n, i) {
       + '<label>Ghi nhớ lựa chọn này (tên ngắn, để làm điều kiện cho sự kiện sau, có thể bỏ trống)<input type="text" data-ec="' + id + '" data-ecf="flag" maxlength="30" value="' + esc(c.flag) + '"></label>'
       + '<button class="btn small ghost" data-act="wsevchoicedel" data-i="' + i + '" data-j="' + j + '">Bỏ lựa chọn này</button></div>';
   }).join('');
-  return '<div class="node-edit"><h3>' + label(n.key) + (i === 0 ? ' (mở đầu)' : '') + '</h3>'
+  return '<div class="node-edit" data-df="nodes" data-di="' + i + '"><h3>' + dragHandle() + label(n.key) + (i === 0 ? ' (mở đầu)' : '') + '</h3>'
     + '<label>Ai nói' + whoSel + '</label>'
     + (gx.length ? '<label>Biểu cảm của khách khi nói câu này<select data-en="' + i + '" data-enf="expr">' + opt('', 'Ảnh mặc định', n.expr) + gx.map(x => opt(x.id, x.name, n.expr)).join('') + '</select></label>' : '')
     + (d.bgs.length ? '<label>Ảnh nền<select data-en="' + i + '" data-enf="bg">' + opt('', 'Không có ảnh nền', n.bg) + d.bgs.map(x => opt(x.id, x.name, n.bg)).join('') + '</select></label>' : '')
