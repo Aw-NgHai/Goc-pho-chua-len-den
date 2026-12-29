@@ -49,7 +49,7 @@ function recipeForm(f) {
 let gKey = 0;
 const nextKey = () => 'k' + (++gKey);
 function guestFormFrom(g) {
-  return { type: 'guest', isNew: false, d: { id: g.id, name: g.name, alias: g.alias || '', age: g.age || '', job: g.job || '', traits: g.traits || '', fav: g.fav || '',
+  return { type: 'guest', isNew: false, d: { id: g.id, file: g.file || '', name: g.name, alias: g.alias || '', age: g.age || '', job: g.job || '', traits: g.traits || '', fav: g.fav || '',
     intro: Workshop.desc('guest:' + g.id, defaultDesc('guest:' + g.id)), exprs: (g.exprs || []).map(x => ({ id: x.id, name: x.name })) } };
 }
 function newGuestForm() { return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', age: '', job: '', traits: '', fav: '', intro: '', exprs: [] } }; }
@@ -61,7 +61,7 @@ function exprBlock(d) {
     const slot = 'guest:' + d.id + '__' + x.id, cur = imgFor(slot);
     return '<div class="expr-row" data-df="exprs" data-di="' + i + '">' + (cur ? '<img src="' + esc(cur) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '<div>' + dragHandle()
       + '<label>Tên biểu cảm<input type="text" data-xn="' + i + '" value="' + esc(x.name) + '"></label>'
-      + '<span class="empty">tên file ảnh: ' + esc(d.id) + '__' + esc(x.id) + '.png</span><div class="row">' + upBtn(slot, 520)
+      + '<span class="empty">tên file ảnh: ' + esc(d.file || Workshop.guestFile(by(GUESTS, d.id)) || d.id) + '__' + esc(x.id) + '.png</span><div class="row">' + upBtn(slot, 520)
       + (Workshop.img(slot) ? '<button class="btn small ghost" data-act="wsdelimg" data-slot="' + esc(slot) + '">' + (Workshop.status().mode === 'file' ? 'Xóa file ảnh' : 'Dùng ảnh gốc') + '</button>' : '')
       + '<button class="btn small ghost" data-act="wsexprdel" data-i="' + i + '">Bỏ biểu cảm</button></div></div></div>';
   }).join('');
@@ -93,6 +93,7 @@ async function saveGuestForm() {
   const g = { id: d.id, name, alias: String(d.alias || '').trim().slice(0, 30), exprs: d.exprs.map(x => ({ id: x.id, name: String(x.name).trim() })) };
   [['age', 40], ['job', 40], ['traits', 200]].forEach(([k, n]) => { const v = String(d[k] || '').trim().slice(0, n); if (v) g[k] = v; });
   if (d.fav && by(RECIPES, d.fav)) g.fav = d.fav;
+  g.file = d.file || Workshop.newGuestFile(g);   // tên file ảnh không dấu, chốt từ lần lưu đầu
   try { await Workshop.setDesc('guest:' + d.id, d.intro); await Workshop.saveGuest(g); UI.form = null; toast('Đã lưu khách ' + name + '.'); }
   catch (e) { toast(e.message || 'Không lưu được.', true); }
 }
@@ -161,7 +162,7 @@ function wsList() {
   if (t === 'guest') {
     const rows = GUESTS.map(g => {
       const builtin = Workshop.isBuiltinGuest(g.id), custom = Workshop.isCustomGuest(g.id);
-      return entryRow('guest:' + g.id, g.name, g.id, g.img, 520,
+      return entryRow('guest:' + g.id, g.name, Workshop.guestFile(g), g.img, 520,
         '<button class="btn small" data-act="wsguestedit" data-id="' + g.id + '">Sửa</button>'
         + (custom ? '<button class="btn small ghost" data-act="wsguestdel" data-id="' + g.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa khách') + '</button>' : ''), false, 'guests');
     }).join('');
@@ -210,8 +211,16 @@ function wsList() {
 /* chỉ bản chạy trên máy (file mode): xếp ảnh vào thư mục con cho gọn */
 function tidyCard() {
   if (Workshop.status().mode !== 'file') return '';
-  return '<div class="card form"><h3>Sắp xếp lại ảnh</h3><p>Ảnh mới tải lên đã tự vào thư mục con (cảnh nền theo mùa; khách, ảnh nền sự kiện và ảnh kỷ niệm theo tên khách hoặc tên sự kiện). Bấm nút dưới đây để chuyển nốt các ảnh cũ đang nằm lẫn trong thư mục chung và đổi các thư mục đang mang mã (ví dụ khach_la) thành tên khách hoặc tên sự kiện. Ảnh bạn đã tự xếp vào thư mục con sẽ không bị đụng tới.</p>'
+  return '<div class="card form"><h3>Sắp xếp lại ảnh</h3><p>Ảnh mới tải lên đã tự vào thư mục con (cảnh nền theo mùa; khách và sự kiện theo tên không dấu). Bấm nút dưới đây để chuyển nốt các ảnh cũ đang nằm lẫn trong thư mục chung và đổi thư mục và file ảnh của khách (ví dụ khach_la) thành tên không dấu (ví dụ lao_phat_gia), thư mục sự kiện thành tên sự kiện không dấu. Ảnh bạn đã tự xếp vào thư mục con sẽ không bị đụng tới.</p>'
     + '<div class="row"><button class="btn" data-act="wstidy">Sắp xếp lại ảnh</button></div></div>';
+}
+
+/* sắp xếp lại ảnh: chốt tên file không dấu cho từng khách (nếu chưa có) rồi nhờ máy chủ đổi tên và chuyển file */
+async function tidyAll() {
+  for (const g of GUESTS.slice()) {
+    if (!g.file) { const f = Workshop.newGuestFile(g); await Workshop.saveGuest(Object.assign({}, g, { file: f })); }
+  }
+  return Workshop.jpost('images/tidy', Workshop.tidyPlan());
 }
 
 function panelWorkshop() {
@@ -292,7 +301,7 @@ const WS_HANDLERS = {
   wstab: d => { WS.tab = d.id; UI.wsq = ''; },
   wsscenese: d => { WS.scene.se = d.id; },
   wstidy: async () => {
-    try { const r = await Workshop.jpost('images/tidy', { dirs: Workshop.dirMaps() }); await Workshop.rescan(); toast(r.ok ? 'Đã chuyển ' + r.moved + ' ảnh vào thư mục con' + (r.renamed ? ', đổi tên ' + r.renamed + ' thư mục theo tên khách hoặc sự kiện' : '') + (r.skipped ? ', bỏ qua ' + r.skipped + ' ảnh trùng tên.' : '.') : 'Không sắp xếp được.', !r.ok); }
+    try { const r = await tidyAll(); await Workshop.rescan(); toast(r.ok ? 'Đã chuyển ' + r.moved + ' ảnh vào thư mục con' + (r.renamed ? ', đổi tên ' + r.renamed + ' thư mục theo tên khách hoặc sự kiện' : '') + (r.skipped ? ', bỏ qua ' + r.skipped + ' ảnh trùng tên.' : '.') : 'Không sắp xếp được.', !r.ok); }
     catch (e) { toast(e instanceof SyntaxError ? 'Máy chủ game đang chạy bản cũ. Hãy tắt cửa sổ đen, bấm lại start.bat rồi thử lại.' : (e.message || 'Không sắp xếp được.'), true); }
   },
   wsdelimg: async d => { try { await Workshop.removeImage(d.slot); toast('Đã bỏ ảnh.'); } catch (e) { toast(e.message, true); } },

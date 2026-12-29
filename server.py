@@ -172,35 +172,61 @@ def post_image():
 
 @app.post('/api/images/tidy')
 def tidy_images():
-    """Xếp ảnh cho gọn: đổi tên thư mục mang mã (do bản trước tạo) thành tên hiển thị, rồi chuyển các ảnh đang nằm thẳng
-    trong images/<thư mục>/ vào thư mục con tương ứng. Ảnh đã ở thư mục con do người dùng tự xếp thì giữ nguyên; trùng tên thì bỏ qua."""
-    dirs = (request.get_json(silent=True) or {}).get('dirs') or {}
+    """Xếp ảnh cho gọn. Nhận từ game: dirs (thư mục mới theo mã), prev (tên thư mục cũ có thể đã tạo), files (khách: tên file mới theo mã).
+    (1) đổi tên hoặc gộp thư mục cũ vào thư mục mới; (2) đổi tên file ảnh khách từ mã sang tên không dấu;
+    (3) chuyển ảnh đang nằm thẳng trong images/<thư mục>/ vào thư mục con. Ảnh đã ở thư mục con do người dùng tự xếp thì giữ nguyên; trùng tên thì bỏ qua."""
+    body = request.get_json(silent=True) or {}
+    dirs, prev, files = body.get('dirs') or {}, body.get('prev') or {}, body.get('files') or {}
     moved = skipped = renamed = 0
-    for folder, mp in dirs.items():
-        if folder not in ('khach', 'su_kien', 'ky_niem') or not isinstance(mp, dict):
+    for folder in ('khach', 'su_kien', 'ky_niem'):
+        mp = dirs.get(folder) if isinstance(dirs.get(folder), dict) else {}
+        pv = prev.get(folder) if isinstance(prev.get(folder), dict) else {}
+        for _id, new in mp.items():
+            new = clean_dir(new)
+            if not new or not SAFE.match(str(_id)):
+                continue
+            new_p = os.path.join(IMG, folder, new)
+            for cand in dict.fromkeys([str(_id)] + [clean_dir(c) for c in (pv.get(_id) or [])]):
+                if not cand or cand == new:
+                    continue
+                old_p = os.path.join(IMG, folder, cand)
+                if not os.path.isdir(old_p):
+                    continue
+                if not os.path.exists(new_p):
+                    os.rename(old_p, new_p); renamed += 1
+                else:   # đã có thư mục tên mới: gộp ảnh sang (không đè), thư mục cũ trống thì bỏ
+                    for fn in os.listdir(old_p):
+                        if not os.path.exists(os.path.join(new_p, fn)):
+                            shutil.move(os.path.join(old_p, fn), os.path.join(new_p, fn))
+                    try: os.rmdir(old_p); renamed += 1
+                    except OSError: pass
+    # (2) file ảnh khách: khach_la.png -> lao_phat_gia.png
+    for _id, f in files.items():
+        if not (SAFE.match(str(_id)) and SAFE.match(str(f))) or _id == f:
             continue
-        for _id, name in mp.items():
-            new = clean_dir(name)
-            if not new or new == _id or not SAFE.match(str(_id)):
-                continue
-            old_p, new_p = os.path.join(IMG, folder, _id), os.path.join(IMG, folder, new)
-            if not os.path.isdir(old_p):
-                continue
-            if not os.path.exists(new_p):
-                os.rename(old_p, new_p); renamed += 1
-            else:   # đã có thư mục tên mới: gộp ảnh sang (không đè), thư mục mã trống thì bỏ
-                for fn in os.listdir(old_p):
-                    if not os.path.exists(os.path.join(new_p, fn)):
-                        shutil.move(os.path.join(old_p, fn), os.path.join(new_p, fn))
-                try: os.rmdir(old_p); renamed += 1
-                except OSError: pass
+        for root in (IMG, CIMG):     # cả ảnh trong content/ (bản đi kèm) để lần xuất nội dung sau không còn file tên cũ
+            for rel, name, full in list(walk_images(root, 'khach')):
+                stem, ext = os.path.splitext(name)
+                if stem.split('__')[0] != _id:
+                    continue
+                dst = os.path.join(os.path.dirname(full), f + stem[len(_id):] + ext)
+                if os.path.exists(dst):
+                    skipped += 1; continue
+                os.rename(full, dst)
+                if root == IMG: moved += 1
+    # (3) ảnh nằm thẳng trong thư mục chung
     for folder in FOLDERS:
         mp = dirs.get(folder) if isinstance(dirs.get(folder), dict) else {}
+        hints = {str(k): v for k, v in mp.items()}
+        if folder == 'khach':
+            for _id, f in files.items():
+                if _id in mp:
+                    hints[str(f)] = mp[_id]
         for rel, name, full in list(walk_images(IMG, folder)):
             if '/' in rel:
                 continue
             stem = os.path.splitext(name)[0]
-            sub = sub_for(folder, stem, mp.get(stem.split('__')[0], ''))
+            sub = sub_for(folder, stem, hints.get(stem.split('__')[0], ''))
             if not sub:
                 continue
             dst_dir = os.path.join(IMG, folder, sub); dst = os.path.join(dst_dir, name)

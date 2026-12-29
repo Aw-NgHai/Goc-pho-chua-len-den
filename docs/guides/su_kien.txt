@@ -7,5 +7,5 @@ Sau khi chép, tải lại trang game (F5) là thấy.
 Ảnh nền được tạo trong Xưởng > Sự kiện > Sửa > Ảnh nền của sự kiện, mã sự kiện hiện ở dòng của sự kiện.
 Trong sự kiện, mỗi câu thoại có thể chọn một ảnh nền, ảnh hiện phía trên khung thoại.
 
-XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con mang tên sự kiện, ví dụ Gặp lão phật gia/sk_abc123__bep_toi.png. Tên file (mã) mới là thứ game đọc; chép ở thư mục con nào trong đây game cũng nhận.
+XẾP THƯ MỤC: ảnh mới tải lên tự vào thư mục con đặt theo tên sự kiện không dấu, ví dụ gap_lao_phat_gia/sk_abc123__bep_toi.png. Tên file (mã sự kiện) mới là thứ game đọc; chép vào thư mục con nào trong đây game cũng nhận.
 Ảnh cũ nằm lẫn trong thư mục chung: vào Xưởng > Sao lưu > "Sắp xếp lại ảnh" để chuyển vào thư mục con.

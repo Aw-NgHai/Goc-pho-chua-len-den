@@ -202,15 +202,35 @@ const Workshop = (() => {
   }
   const toDataUrl = b => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(new Error('Không đọc được ảnh.')); f.readAsDataURL(b); });
   const RAW_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-  /* thư mục con cho ảnh lấy theo tên hiển thị: khách -> tên khách; ảnh nền và ảnh kỷ niệm của sự kiện -> tên sự kiện */
-  const cleanDir = x => String(x || '').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[. ]+|[. ]+$/g, '').slice(0, 50);
+  /* Tên thư mục và tên file ảnh: không dấu, chữ thường, nối bằng gạch dưới (dấu tiếng Việt dễ gây lỗi trên Windows).
+     Khách: thư mục và file đặt theo g.file (chốt lúc lưu, đổi tên khách sau này không làm mất ảnh); mã khách bên trong game giữ nguyên.
+     Sự kiện: thư mục theo tên sự kiện, tên file vẫn theo mã sự kiện. */
+  const asciiSlug = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  const guestFile = g => (g && g.file) || (g && g.id) || '';
+  function newGuestFile(g) {   // tên file cho khách: theo tên, không trùng mã hay tên file của khách khác
+    const base = asciiSlug(g.name) || g.id; let f = base, n = 2;
+    const clash = f => GUESTS.some(o => o.id !== g.id && (o.id === f || guestFile(o) === f));
+    while (clash(f)) f = base + '_' + (n++);
+    return f;
+  }
   function dirNames(list, key) {
     const names = {}, used = {};
-    list.forEach(x => { const b = cleanDir(x[key]) || x.id; names[x.id] = b; used[b] = (used[b] || 0) + 1; });
-    list.forEach(x => { if (used[names[x.id]] > 1) names[x.id] = names[x.id] + ' - ' + x.id; });   // trùng tên thì thêm mã cho khỏi lẫn
+    list.forEach(x => { const b = asciiSlug(x[key]) || x.id; names[x.id] = b; used[b] = (used[b] || 0) + 1; });
+    list.forEach(x => { if (used[names[x.id]] > 1) names[x.id] = names[x.id] + '_' + x.id; });
     return names;
   }
-  const dirMaps = () => { const ev = dirNames(STORY, 'title'); return { khach: dirNames(GUESTS, 'name'), su_kien: ev, ky_niem: ev }; };
+  /* thư mục cũ có thể đã tạo bởi bản trước: theo mã hoặc theo tên có dấu */
+  const oldDirs = (list, key) => { const o = {}; list.forEach(x => { const c = String(x[key] || '').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[. ]+|[. ]+$/g, '').slice(0, 50); o[x.id] = [x.id, c, c + ' - ' + x.id].filter(Boolean); }); return o; };
+  const dirMaps = () => {
+    const ev = dirNames(STORY, 'title'), kh = {}; GUESTS.forEach(g => { kh[g.id] = guestFile(g); });
+    return { khach: kh, su_kien: ev, ky_niem: ev };
+  };
+  const tidyPlan = () => ({ dirs: dirMaps(), prev: { khach: oldDirs(GUESTS, 'name'), su_kien: oldDirs(STORY, 'title'), ky_niem: oldDirs(STORY, 'title') }, files: (() => { const f = {}; GUESTS.forEach(g => { f[g.id] = guestFile(g); }); return f; })() });
+  /* ảnh của khách nằm ở file theo g.file: đổi 'guest:<mã>[__x]' thành 'guest:<file>[__x]' */
+  function fileSlot(slot) {
+    const m = /^guest:([^_][^]*?)(__.*)?$/.exec(slot); if (!m) return slot;
+    const g = GUESTS.find(x => x.id === m[1]); return g && guestFile(g) !== g.id ? 'guest:' + guestFile(g) + (m[2] || '') : slot;
+  }
   function imgDirOf(slot) {
     const m = /^(guest|event|memory):(.+)$/.exec(slot); if (!m) return '';
     const id = m[2].split('__')[0], maps = dirMaps();
@@ -223,8 +243,10 @@ const Workshop = (() => {
       /* bản trên máy: lưu nguyên file gốc, không nén, ảnh giữ trọn độ nét */
       let body = file, type = file.type;
       if (!RAW_TYPES.includes(type) || file.size > 20 * 1024 * 1024) { body = await shrink(file, 2400, 0.95); type = 'image/webp'; }
-      const j = await api('image?slot=' + encodeURIComponent(slot) + '&dir=' + encodeURIComponent(imgDirOf(slot)), { method: 'POST', headers: { 'Content-Type': type }, body }).then(r => r.json());
-      scanned[slot] = j.url; delete data.images[slot]; await persist(); return j.url;
+      const fs = fileSlot(slot);
+      if (fs !== slot && scanned[slot]) { try { await api('image?slot=' + encodeURIComponent(slot), { method: 'DELETE' }); } catch (e) { /* bỏ qua */ } delete scanned[slot]; }   // bỏ file cũ đặt theo mã
+      const j = await api('image?slot=' + encodeURIComponent(fs) + '&dir=' + encodeURIComponent(imgDirOf(slot)), { method: 'POST', headers: { 'Content-Type': type }, body }).then(r => r.json());
+      scanned[fs] = j.url; delete data.images[slot]; await persist(); return j.url;
     }
     if (mode === 'db') {
       if (!assetsApi) throw new Error('Tài khoản này chưa có quyền tải ảnh lên.');
@@ -234,7 +256,7 @@ const Workshop = (() => {
   }
   async function removeImage(slot) {
     delete data.images[slot];
-    if (mode === 'file') { try { await api('image?slot=' + encodeURIComponent(slot), { method: 'DELETE' }); } catch (e) { /* bỏ qua */ } delete scanned[slot]; }
+    if (mode === 'file') for (const s of [slot, fileSlot(slot)]) { try { await api('image?slot=' + encodeURIComponent(s), { method: 'DELETE' }); } catch (e) { /* bỏ qua */ } delete scanned[s]; }
     await persist();
   }
 
@@ -252,11 +274,11 @@ const Workshop = (() => {
   }
 
   return {
-    BASE, uid, setOrder, dirMaps, loadCache, connect, apply, syncState,
+    BASE, uid, setOrder, dirMaps, tidyPlan, guestFile, newGuestFile, fileSlot, loadCache, connect, apply, syncState,
     setDesc, rescan, saveGuest, deleteGuest, saveStory, deleteStory, saveWeather, deleteWeather, saveRecipe, deleteRecipe, saveItem, deleteItem, setImage, removeImage, exportJson, importJson,
     get data() { return data; },
     imageSlots: () => Object.keys(Object.assign({}, mode === 'file' ? scanned : {}, data.images)),
-    img: slot => (mode === 'file' ? (scanned[slot] || data.images[slot]) : data.images[slot]) || null,
+    img: slot => (mode === 'file' ? (scanned[slot] || scanned[fileSlot(slot)] || data.images[slot]) : data.images[slot]) || null,
     versionInfo: () => info, jget, jpost, rescan, reapply: () => { apply(); },
     desc: (slot, fallback) => (data.descs[slot] !== undefined ? data.descs[slot] : content && content.descs && content.descs[slot] !== undefined ? content.descs[slot] : fallback) || '',
     hasCustomDesc: slot => data.descs[slot] !== undefined || !!(content && content.descs && content.descs[slot] !== undefined),
