@@ -293,7 +293,7 @@ const WS_HANDLERS = {
   wsscenese: d => { WS.scene.se = d.id; },
   wstidy: async () => {
     try { const r = await Workshop.jpost('images/tidy'); await Workshop.rescan(); toast(r.ok ? 'Đã chuyển ' + r.moved + ' ảnh vào thư mục con' + (r.skipped ? ', bỏ qua ' + r.skipped + ' ảnh trùng tên.' : '.') : 'Không sắp xếp được.', !r.ok); }
-    catch (e) { toast(e.message || 'Không sắp xếp được.', true); }
+    catch (e) { toast(e instanceof SyntaxError ? 'Máy chủ game đang chạy bản cũ. Hãy tắt cửa sổ đen, bấm lại start.bat rồi thử lại.' : (e.message || 'Không sắp xếp được.'), true); }
   },
   wsdelimg: async d => { try { await Workshop.removeImage(d.slot); toast('Đã bỏ ảnh.'); } catch (e) { toast(e.message, true); } },
   wscopy: async () => {
