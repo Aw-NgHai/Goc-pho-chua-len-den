@@ -254,7 +254,8 @@ table.stock tr.zero td:first-child { opacity: .7; }
 .panel > .empty2, .panel > .empty, .panel > .lead2 { color: #fff8e6; font-size: 14px; font-style: normal; text-shadow: 0 1px 0 rgba(0,0,0,.4); max-width: 75ch; line-height: 1.55; }
 
 /* album ảnh kỷ niệm */
-.mem-img { width: 100%; max-height: 360px; object-fit: contain; background: #0003; border: 2px solid var(--ink); border-radius: 12px; display: block; }
+.dialog.wide { max-width: min(1000px, 96vw); }
+.mem-img { width: 100%; height: auto; max-height: 56vh; flex-shrink: 0; object-fit: contain; background: #0003; border: 2px solid var(--ink); border-radius: 12px; display: block; }
 .mem-card { text-align: left; cursor: pointer; display: grid; gap: 6px; font: inherit; color: inherit; }
 .mem-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid var(--ink); border-radius: 10px; display: block; }
 
