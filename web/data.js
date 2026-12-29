@@ -139,7 +139,7 @@ const GUESTS = [
 ];
 
 const INTRO = [
-  'Vân Trạch, mười một giờ đêm. {ten}, 22 tuổi, đặt tờ đơn xin nghỉ lên bàn. Lần đầu sau nhiều tháng, lồng ngực cô nhẹ đi một chút.',
+  'Vân Trạch, mười một giờ đêm. {ten}, 28 tuổi, đặt tờ đơn xin nghỉ lên bàn. Lần đầu sau nhiều tháng, lồng ngực cô nhẹ đi một chút.',
   'Sáng hôm sau, cô lên chuyến xe về Quan Châu (關州), về ngôi nhà cũ của bà đã bỏ trống nhiều năm.',
   'Cửa kẹt, bụi phủ dày. Nhưng trong bếp, cuốn sổ công thức của bà vẫn còn đó.'
 ];
