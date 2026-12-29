@@ -16,8 +16,10 @@ const CONFIG = {
   fishPerDay: 3,         // số lần thả cần tối đa mỗi ngày
   unit: 'xu',
   hygiene: { perDay: 8, perCustomer: 1.2, mopGain: 30, afterRoom: 70 },
-  service: { steps: 10, startHour: 16, baseRate: 0.6, repDiv: 30,
-             rush: [0.6, 0.8, 1, 1.3, 1.5, 1.4, 1.2, 1, 0.8, 0.6] }   // giờ cao điểm quanh 18:30-19:30
+  /* Phục vụ 12:00 đến 21:00 = 18 bước x 30 phút. Hai đợt đông: trưa 12:30-13:30, tối 18:30-19:30.
+     rushScale giữ tổng số khách mỗi ngày bằng thời 10 bước (tổng đường cũ 10,2 / tổng đường mới 15,4). */
+  service: { steps: 18, startHour: 12, baseRate: 0.6, repDiv: 30, rushScale: 0.662, seats: 6,
+             rush: [0.5, 1, 1.3, 1.1, 0.7, 0.45, 0.3, 0.3, 0.35, 0.5, 0.7, 0.9, 1.3, 1.6, 1.6, 1.3, 0.9, 0.6] }
 };
 
 const PHASES = [

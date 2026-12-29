@@ -265,3 +265,22 @@ table.stock tr.zero td:first-child { opacity: .7; }
 .dragging { opacity: .45; }
 .drop-before { box-shadow: 0 -4px 0 0 var(--coral, #ff5a45); }
 .drop-after { box-shadow: 0 4px 0 0 var(--coral, #ff5a45); }
+
+/* cảnh quán lúc phục vụ */
+.room { position: relative; border: 3px solid var(--ink); border-radius: 16px; background: #f0d9b0 center / cover; overflow: hidden; margin-bottom: 8px; }
+.room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: transparent; }
+.room.t-chieu::after { background: rgba(255, 190, 90, .10); } .room.t-toi::after { background: rgba(40, 25, 90, .30); }
+.room-in { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; padding: 14px 12px 10px; background: rgba(255, 248, 230, .55); }
+.seat { position: relative; min-height: 108px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+.seat .patron { width: 44px; height: 52px; position: relative; z-index: 1; margin-bottom: -14px; }
+.seat .table { display: block; width: 78%; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: #b9854f; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.seat .chair { font-size: 12px; color: #6b5a4a; margin-bottom: 4px; opacity: .7; }
+.pt-dish { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; padding: 1px 6px; position: relative; z-index: 2; }
+.pt-dish img { width: 16px; height: 16px; object-fit: contain; }
+.sec { margin: 10px 0 4px; font-size: 15px; }
+.pcards { display: flex; flex-wrap: wrap; gap: 8px; }
+.pcard { display: flex; gap: 8px; align-items: center; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; max-width: 280px; }
+.pcard.no { background: #fff0ec; } .pcard > div { display: grid; gap: 2px; }
+.pcard .patron { width: 36px; height: 42px; flex: none; }
+.evlog { margin-top: 10px; } .evlog summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 520px) { .room-in { grid-template-columns: repeat(2, 1fr); } }

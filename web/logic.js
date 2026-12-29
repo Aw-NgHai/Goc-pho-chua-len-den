@@ -331,7 +331,7 @@ const Game = (() => {
     if (!roomDone(s, 'tiem')) return fail('Cần dọn xong Gian trước nhà để mở tiệm.');
     if (s.servedToday) return fail('Hôm nay đã phục vụ rồi.');
     s.phase = 1; s.servedToday = true;
-    s.sim = { step: 0, events: [], served: 0, left: 0, income: 0, done: false, guest: null,
+    s.sim = { step: 0, events: [], served: 0, left: 0, income: 0, done: false, guest: null, seats: Array(CONFIG.service.seats).fill(null), last: [],
       startHygiene: Math.round(s.hygiene) };
     const w = weatherInfo(s.weather);
     s.sim.events.push({ t: clock(0), k: 'info', text: 'Mở cửa tiệm. Hôm nay ' + w.name.toLowerCase() + '.' });
@@ -342,14 +342,18 @@ const Game = (() => {
   function leave(s, sim, t, who, why) {
     sim.left += 1; s.today.left += 1; s.rep = Math.max(0, s.rep - 1);
     sim.events.push({ t, k: 'leave', text: who + ' ' + why });
+    (sim.last = sim.last || []).push({ k: 'leave', why, av: Math.floor(Math.random() * 6) });
   }
 
   function simStep(s) {
     const sim = s.sim; if (!sim || sim.done) return null;
     const t = clock(sim.step), W = weatherInfo(s.weather), C = CONFIG.service;
-    const rate = (C.baseRate + s.rep / C.repDiv) * W.customers * hygieneMult(s.hygiene) * C.rush[sim.step];
+    const rate = (C.baseRate + s.rep / C.repDiv) * W.customers * hygieneMult(s.hygiene) * C.rush[sim.step] * (C.rushScale || 1);
     const n = Math.floor(rate + Math.random());
     const dishes = menu(s);
+    /* chỗ ngồi: khách ăn xong thì rời bàn; sim.last là các khách mới đến hoặc bỏ về ở bước này, để màn hình vẽ thẻ */
+    if (!sim.seats) sim.seats = Array(C.seats).fill(null);
+    sim.seats = sim.seats.map(x => (x && x.until > sim.step ? x : null)); sim.last = [];
     for (let i = 1; i <= n; i++) {
       const who = 'Khách';
       if (Math.random() < walkAwayChance(s.hygiene)) { leave(s, sim, t, who, 'nhìn quanh thấy tiệm bẩn, quay đi.'); continue; }
@@ -372,6 +376,10 @@ const Game = (() => {
       s.rep += 1; gain(s, 1);
       s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perCustomer);
       sim.events.push({ t, k: 'serve', text: who + ' gọi ' + want.name + ' (+' + want.price + ' ' + CONFIG.unit + ').' });
+      const av = Math.floor(Math.random() * 6), free = sim.seats.map((x, j) => (x ? -1 : j)).filter(j => j >= 0);
+      const seat = free.length ? free[Math.floor(Math.random() * free.length)] : -1;   // hết chỗ thì mua mang đi, không đổi tiền hay số khách
+      if (seat >= 0) sim.seats[seat] = { av, dish: want.id, until: sim.step + 2 + Math.floor(Math.random() * 2) };
+      sim.last.push({ k: 'serve', dish: want.id, price: want.price, av, seat });
     }
     if (n === 0 && sim.step > 0 && sim.step % 3 === 0) sim.events.push({ t, k: 'info', text: 'Quán vắng, ngoài đường ' + (W.rain ? 'mưa rả rích.' : 'ít người qua lại.') });
     sim.step += 1;
@@ -433,7 +441,7 @@ const Game = (() => {
   /* buổi trong ngày để vẽ cảnh */
   function timeOfDay(s) {
     if (s.phase === 0) return 'sang';
-    if (s.phase === 1) return s.sim && s.sim.step < 4 ? 'chieu' : 'toi';
+    if (s.phase === 1) return s.sim && s.sim.step < 12 ? 'chieu' : 'toi';   // trước 18:00 là chiều, từ 18:00 là tối
     return 'dem';
   }
 

@@ -310,18 +310,42 @@ function panelBook() {
 }
 
 /* ---------- simulation phục vụ ---------- */
+/* ---------- cảnh quán lúc phục vụ ---------- */
+/* hình khách tạm bằng SVG đơn giản, mỗi kiểu một màu tóc và áo; sau này thay bằng ảnh vẽ */
+const PATRON_LOOKS = [['#3b2a20', '#e8553d'], ['#1f1f2e', '#3c8d7a'], ['#8a5a2b', '#5b7fd1'], ['#2b2b2b', '#e0a93b'], ['#b0b0b8', '#9a6bb5'], ['#5a2f1b', '#d86f9a']];
+function patronSvg(av) {
+  const [hair, shirt] = PATRON_LOOKS[(av || 0) % PATRON_LOOKS.length];
+  return '<svg class="patron" viewBox="0 0 48 56" aria-hidden="true"><ellipse cx="24" cy="50" rx="17" ry="12" fill="' + shirt + '" stroke="#2a1a14" stroke-width="2"/>'
+    + '<circle cx="24" cy="22" r="13" fill="#f6d2b0" stroke="#2a1a14" stroke-width="2"/><path d="M11 21 Q12 7 24 8 Q37 7 37 21 Q31 13 24 14 Q17 13 11 21Z" fill="' + hair + '" stroke="#2a1a14" stroke-width="2"/>'
+    + '<circle cx="19" cy="24" r="1.7" fill="#2a1a14"/><circle cx="29" cy="24" r="1.7" fill="#2a1a14"/><path d="M20 30 Q24 33 28 30" stroke="#2a1a14" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+}
+const dishTag = id => { const r = id && Game.recipe(id); return r ? '<span class="pt-dish">' + (imgFor('recipe:' + r.id, r.img) ? '<img src="' + esc(imgFor('recipe:' + r.id, r.img)) + '" alt="">' : '') + esc(r.name) + '</span>' : ''; };
+function roomHtml(sim) {
+  const bg = imgFor('room:tiem', (by(ROOMS, 'tiem') || {}).img), tod = Game.timeOfDay(S);
+  const seats = (sim.seats || Array(CONFIG.service.seats).fill(null)).map(x => '<div class="seat' + (x ? ' on' : '') + '">'
+    + (x ? patronSvg(x.av) : '<span class="chair">ghế trống</span>') + '<i class="table"></i>' + (x ? dishTag(x.dish) : '') + '</div>').join('');
+  return '<div class="room t-' + tod + '"' + (bg ? ' style="background-image:url(' + esc(bg) + ')"' : '') + '><div class="room-in">' + seats + '</div></div>';
+}
+/* thẻ nhỏ cho từng khách vừa đến hoặc bỏ về ở bước này */
+function patronCards(sim) {
+  const L = sim.last || [];
+  if (!L.length) return '<p class="empty2">Chưa có khách mới.</p>';
+  return '<div class="pcards">' + L.map(c => c.k === 'serve'
+    ? '<div class="pcard ok">' + patronSvg(c.av) + '<div><b>Khách mới</b>' + dishTag(c.dish) + '<span class="tag ok">+' + c.price + ' ' + U + '</span>' + (c.seat < 0 ? '<span class="empty">mang đi</span>' : '') + '</div></div>'
+    : '<div class="pcard no">' + patronSvg(c.av) + '<div><b>Bỏ về</b><span class="empty">' + esc(c.why) + '</span></div></div>').join('') + '</div>';
+}
 function panelSim() {
   const sim = S.sim, pct = Math.round(sim.step / CONFIG.service.steps * 100);
   const ev = sim.events.slice(-40).reverse().map(e => '<li class="ev ' + e.k + '"><b>' + e.t + '</b> ' + esc(e.text) + '</li>').join('');
   const d = Game.demand(S);
   return '<section class="panel"><h2>' + (sim.done ? 'Hết giờ mở cửa' : 'Phục vụ khách · ' + Game.clock(sim.step)) + '</h2>'
-    + '<div class="card"><div class="prog"><i style="width:' + pct + '%"></i></div>'
+    + roomHtml(sim) + '<div class="card"><div class="prog"><i style="width:' + pct + '%"></i></div>'
     + '<div class="row"><span class="tag ok">Phục vụ ' + sim.served + '</span><span class="tag no">Bỏ về ' + sim.left + '</span><span class="tag">Thu ' + sim.income + ' ' + U + '</span>'
     + '<span class="tag">Chén sạch ' + Game.cleanWare(S) + '</span><span class="tag">Vệ sinh ' + Math.round(S.hygiene) + '</span><span class="tag in">Khách dự kiến: ' + d.label + '</span></div>'
     + (sim.done
       ? '<button class="btn coral big" data-act="simdone">' + 'Xong, sang giai đoạn dọn dẹp' + '</button>'
       : sim.wait ? '<p class="empty2">Có chuyện xảy ra trong tiệm...</p>' : '<div class="row"><button class="btn ' + (UI.speed === 3 ? 'leaf' : 'ghost') + '" data-act="speed">Tua nhanh ×3</button><button class="btn ghost" data-act="skipsim">Bỏ qua tới cuối</button></div>')
-    + '<ul class="events" aria-live="polite">' + ev + '</ul></div></section>';
+    + '<h3 class="sec">Khách ở bước này</h3>' + patronCards(sim) + '<details class="evlog"><summary>Nhật ký phục vụ</summary><ul class="events" aria-live="polite">' + ev + '</ul></details></div></section>';
 }
 
 function side() {
