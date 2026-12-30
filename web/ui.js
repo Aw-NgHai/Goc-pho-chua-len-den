@@ -355,7 +355,7 @@ function panelSim() {
     + (sim.done
       ? '<button class="btn coral big" data-act="simdone">' + 'Xong, sang giai đoạn dọn dẹp' + '</button>'
       : sim.wait ? '<p class="empty2">Có chuyện xảy ra trong tiệm...</p>' : '<div class="row"><button class="btn ' + (UI.speed === 3 ? 'leaf' : 'ghost') + '" data-act="speed">Tua nhanh ×3</button><button class="btn ghost" data-act="skipsim">Bỏ qua tới cuối</button></div>')
-    + '<h3 class="sec">Khách ở bước này</h3>' + patronCards(sim) + '<details class="evlog"><summary>Nhật ký phục vụ</summary><ul class="events" aria-live="polite">' + ev + '</ul></details></div></section>';
+    + '<h3 class="sec">Khách ở bước này</h3>' + patronCards(sim) + '<details class="evlog"' + (UI.evlogOpen ? ' open' : '') + '><summary>Nhật ký phục vụ</summary><ul class="events" aria-live="polite">' + ev + '</ul></details></div></section>';
 }
 
 function side() {
@@ -554,6 +554,7 @@ const handlers = {
   resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = null; Game.setName(S, DEFAULT_CHAR_NAME); }
 };
 Object.assign(handlers, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('evlog')) UI.evlogOpen = e.target.open; }, true);
 document.addEventListener('input', e => { if (e.target.id === 'nameinput') UI.nameDraft = e.target.value; });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameinput') { e.preventDefault(); const b = $app.querySelector('[data-act=setname]'); if (b) b.click(); } });
 document.addEventListener('click', e => { if (e.target.dataset && e.target.dataset.veil && UI.modal && UI.modal.type === 'detail') { UI.modal = null; render(); } });
