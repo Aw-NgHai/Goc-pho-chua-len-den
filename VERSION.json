@@ -1,4 +1,4 @@
 {
- "version": "2026.12.30-13",
- "notes": "Sửa: nhật ký phục vụ không còn tự thu gọn mỗi bước."
+ "version": "2026.12.30-14",
+ "notes": "Sửa lỗi font tiêu đề bảng phấn (thiếu chữ ư, ơ): đổi sang Patrick Hand."
 }

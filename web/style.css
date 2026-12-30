@@ -383,7 +383,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: .2px; }
 .tab[aria-selected="true"]::after { content: ""; display: block; height: 2px; margin-top: 2px; background: #b3261e; border-radius: 2px; }
 
 /* tiêu đề mục là bảng phấn khung gỗ */
-.panel > h2 { display: inline-block; width: max-content; max-width: 100%; position: relative; padding: 7px 26px; font-family: 'Caveat', 'Patrick Hand', 'Segoe Print', cursive; font-weight: 700; font-size: 30px; letter-spacing: .5px; color: var(--chalk);
+.panel > h2 { display: inline-block; width: max-content; max-width: 100%; position: relative; padding: 7px 26px; font-family: 'Patrick Hand', 'Segoe Print', cursive; font-weight: 400; font-size: 32px; letter-spacing: .5px; color: var(--chalk);
   text-shadow: 0 0 6px rgba(255,255,255,.25); background: radial-gradient(120% 140% at 30% 20%, #34413a, var(--slate)); border: 6px solid #6e4524; border-radius: 6px;
   box-shadow: 0 0 0 1px var(--wood-dark), 0 8px 16px rgba(0,0,0,.45), inset 0 0 14px rgba(0,0,0,.65); }
 .panel > h2::after { content: none; }
