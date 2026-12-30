@@ -47,6 +47,7 @@ const Game = (() => {
   function buyUpgrade(s, id) {
     const u = by(UPGRADES, id); if (!u) return fail('Không có nâng cấp này.');
     if (!s.up) s.up = {};
+    if (!s.tut) s.tut = (s.day > 1 || s.served > 0) ? { hide: true } : {};   // save cũ đã chơi thì không ép hiện hướng dẫn
     if (s.up[id]) return fail('Đã có nâng cấp này rồi.');
     const why = upLocked(s, u); if (why) return fail(why);
     if (s.money < u.price) return fail('Không đủ tiền (cần ' + u.price + ' ' + CONFIG.unit + ').');
@@ -153,7 +154,7 @@ const Game = (() => {
       hygiene: CONFIG.startHygiene, ware: { total: CONFIG.startWare, dirty: 0 },
       inv: Object.assign({}, START_INV), portions: {}, rooms: {},
       plots: Array(CONFIG.plots).fill(null), coopFed: false, fishToday: 0, restedToday: false,
-      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {}, up: {},
+      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {}, up: {}, tut: {},
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
       name: '', album: [], log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null

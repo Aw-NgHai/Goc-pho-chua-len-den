@@ -487,7 +487,7 @@ function render() {
   const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, upgrade: panelUpgrade, codex: panelCodex, journal: panelJournal, album: panelAlbum, workshop: panelWorkshop };
   document.body.dataset.time = Game.timeOfDay(S);
   const main = S.sim ? panelSim() : panels[UI.tab]();
-  $app.innerHTML = header() + sceneHtml() + (S.sim ? '' : tabs()) + '<div class="layout">' + main + side() + '</div>' + modal();
+  $app.innerHTML = header() + sceneHtml() + (S.sim ? '' : tabs()) + tutHtml() + '<div class="layout">' + main + side() + '</div>' + modal();
   fxAfterRender();
   if (UI.tab === 'workshop' && !S.sim) wsApplyFilter();
   if (UI.tab === 'stock' && !S.sim) stockApplyFilter();
@@ -529,17 +529,17 @@ const handlers = {
   tab: d => { UI.tab = d.id; },
   clean: d => result(Game.cleanRoom(S, d.id)),
   rest: () => result(Game.rest(S)),
-  mop: () => result(Game.mop(S)),
-  wash: () => result(Game.wash(S)),
-  plant: d => result(Game.plant(S, +d.plot, d.id)),
+  mop: () => tutResult('mop', Game.mop(S)),
+  wash: () => tutResult('wash', Game.wash(S)),
+  plant: d => tutResult('plant', Game.plant(S, +d.plot, d.id)),
   harvest: d => result(Game.harvest(S, +d.plot)),
   buyup: d => result(Game.buyUpgrade(S, d.id)),
   feed: () => result(Game.feedCoop(S)),
   fish: () => result(Game.fish(S)),
-  buy: d => result(Game.buy(S, d.id)),
+  buy: d => tutResult('buy', Game.buy(S, d.id)),
   book: d => result(Game.buyBook(S, d.id)),
   sell: d => result(Game.sell(S, d.id)),
-  cook: d => result(Game.cook(S, d.id)),
+  cook: d => tutResult('cook', Game.cook(S, d.id)),
   service: () => {
     const r = Game.startService(S);
     if (!r.ok) return toast(r.msg, true);
@@ -575,7 +575,7 @@ const handlers = {
   },
   resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = null; Game.setName(S, DEFAULT_CHAR_NAME); }
 };
-Object.assign(handlers, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
+Object.assign(handlers, TUT_HANDLERS, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('evlog')) UI.evlogOpen = e.target.open; }, true);
 document.addEventListener('input', e => { if (e.target.id === 'nameinput') UI.nameDraft = e.target.value; });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameinput') { e.preventDefault(); const b = $app.querySelector('[data-act=setname]'); if (b) b.click(); } });
