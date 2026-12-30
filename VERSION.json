@@ -1,4 +1,4 @@
 {
- "version": "2026.12.30-11",
- "notes": "Đổ bóng nhiều tầng cho toàn giao diện: thẻ, nút, thanh trạng thái, hộp thoại, phiếu order."
+ "version": "2026.12.30-12",
+ "notes": "Thêm hiệu ứng nhẹ: chuyển tab, hộp thoại bật lên, tiền nhảy, thanh chỉ số chạy, đèn lồng tỏa sáng, nắng/mây/mưa/lạnh trên cảnh, phiếu order bay vào."
 }

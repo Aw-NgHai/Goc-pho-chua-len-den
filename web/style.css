@@ -547,3 +547,58 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .tab[aria-selected="true"], .chip.money { text-shadow: 0 1px 0 rgba(255,255,255,.45); }
 .scene-tag { box-shadow: var(--e1); }
 @media (prefers-reduced-motion: reduce) { .card, .grid > .card:hover { transition: none; transform: none; } }
+
+/* ============ HIỆU ỨNG (V6): nhẹ, tinh tế ============ */
+@keyframes fxin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes popin { from { opacity: 0; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes veilin { from { opacity: 0; } to { opacity: 1; } }
+@keyframes toastin { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes tkin { from { opacity: 0; transform: translateY(-14px) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@keyframes stampin { from { opacity: 0; transform: rotate(-10deg) scale(2.2); } to { opacity: .6; transform: rotate(-10deg) scale(1); } }
+@keyframes bumpup { 0% { transform: scale(1); } 35% { transform: scale(1.2); color: #7dffb0; text-shadow: 0 0 10px rgba(125,255,176,.8); } 100% { transform: scale(1); } }
+@keyframes bumpdn { 0% { transform: scale(1); } 35% { transform: scale(1.12); color: #ff9a80; text-shadow: 0 0 10px rgba(255,120,90,.8); } 100% { transform: scale(1); } }
+@keyframes glow { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+@keyframes warm { 0%, 100% { opacity: .9; } 50% { opacity: 1; } }
+@keyframes shaft { from { background-position: -30% 0; } to { background-position: 130% 0; } }
+@keyframes drift { from { background-position: 0 0; } to { background-position: 480px 0; } }
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* chuyển tab / sang pha: khối chính hiện dần, thẻ lần lượt */
+.fx-in { animation: fxin .32s ease-out backwards; }
+.fx-in .grid > .card { animation: fxin .38s ease-out backwards; }
+.fx-in .grid > .card:nth-child(1) { animation-delay: .02s; } .fx-in .grid > .card:nth-child(2) { animation-delay: .05s; }
+.fx-in .grid > .card:nth-child(3) { animation-delay: .08s; } .fx-in .grid > .card:nth-child(4) { animation-delay: .11s; }
+.fx-in .grid > .card:nth-child(5) { animation-delay: .14s; } .fx-in .grid > .card:nth-child(6) { animation-delay: .17s; }
+.fx-in .grid > .card:nth-child(7) { animation-delay: .20s; } .fx-in .grid > .card:nth-child(8) { animation-delay: .23s; }
+.fx-in .grid > .card:nth-child(n+9) { animation-delay: .26s; }
+
+/* hộp thoại bật lên, thông báo trượt vào */
+.veil { animation: veilin .2s ease-out; }
+.dialog.pop { animation: popin .28s cubic-bezier(.2, 1.25, .4, 1) backwards; }
+.toast { animation: toastin .26s ease-out; }
+
+/* nút và tab */
+.btn, .tabs button { transition: transform .12s ease, box-shadow .12s ease, filter .15s ease, background .2s ease; }
+.tabs button:hover { transform: translateY(-1px); filter: brightness(1.12); }
+
+/* tiền đổi thì nhảy và sáng */
+.chip.bump-up { animation: bumpup .6s ease-out; }
+.chip.bump-down { animation: bumpdn .6s ease-out; }
+
+/* cảnh quán: đèn lồng tỏa sáng thở nhẹ về tối, ánh ấm phủ cảnh */
+[data-time="toi"] .lantern::after, [data-time="dem"] .lantern::after { animation: glow 3.4s ease-in-out infinite; animation-delay: var(--ph, 0s); }
+.scene[data-time="toi"]::after, .scene[data-time="dem"]::after { animation: warm 6s ease-in-out infinite; animation-delay: var(--ph, 0s); }
+
+/* thời tiết: nắng có vệt sáng trôi, mây trôi bóng, mưa tối dịu, lạnh có sương */
+.scene::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0; }
+.scene[data-wx="nang"]:not([data-time="toi"]):not([data-time="dem"])::before { opacity: 1; mix-blend-mode: screen; background: linear-gradient(105deg, transparent 38%, rgba(255, 238, 170, .20) 46%, rgba(255, 238, 170, .06) 54%, transparent 62%) 0 0 / 60% 100% no-repeat; animation: shaft 16s linear infinite; animation-delay: var(--ph, 0s); }
+.scene[data-wx="may"]::before { opacity: .9; background: radial-gradient(ellipse 140px 34px at 25% 22%, rgba(255,255,255,.28), transparent 70%), radial-gradient(ellipse 180px 40px at 70% 14%, rgba(255,255,255,.22), transparent 70%); background-size: 480px 100%; animation: drift 40s linear infinite; animation-delay: var(--ph, 0s); }
+.scene[data-wx="mua"]::before { background: linear-gradient(180deg, rgba(40, 60, 90, .28), rgba(40, 60, 90, .08)); animation: breathe 7s ease-in-out infinite; animation-delay: var(--ph, 0s); opacity: 1; }
+.scene[data-wx="lanh"]::before { background: linear-gradient(0deg, rgba(235, 245, 255, .26), transparent 45%); animation: breathe 8s ease-in-out infinite; animation-delay: var(--ph, 0s); opacity: 1; }
+
+/* lúc phục vụ: phiếu order bay vào lần lượt, dấu "BỎ VỀ" đóng xuống */
+.pcards .ticket { animation: tkin .38s cubic-bezier(.2, 1.1, .4, 1) backwards; }
+.pcards .ticket:nth-child(2) { animation-delay: .09s; } .pcards .ticket:nth-child(3) { animation-delay: .18s; }
+.pcards .ticket:nth-child(4) { animation-delay: .27s; } .pcards .ticket:nth-child(n+5) { animation-delay: .34s; }
+.stamp-void { animation: stampin .3s .35s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.clockchip { transition: background .3s; }

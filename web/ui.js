@@ -41,6 +41,7 @@ function paintToast() {
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.className = 'toast' + (UI.toast.bad ? ' bad' : '');
   el.textContent = UI.toast.msg;
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
 }
 
 const seasonOf = () => Game.season(S);
@@ -121,7 +122,7 @@ function sceneHtml() {
     const sc = WS.scene, wid = sc.w === 'all' ? S.weather : sc.w, key = sc.se + '_' + sc.w + '_' + sc.t;
     const img = Workshop.img('scene:' + key) || Workshop.img('scene:' + sc.se + '_all_' + sc.t) || SCENE_IMAGES[sc.se + '_' + wid + '_' + sc.t];
     const own = !!Workshop.img('scene:' + key), tm = (TIMES.find(x => x[0] === sc.t) || [0, sc.t])[1];
-    return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + sc.t + '">'
+    return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + sc.t + '" data-wx="' + wid + '">'
       + (img ? '<img class="scene-img" src="' + esc(img) + '" alt="Cảnh xem thử">' : sceneSvg(sc.se, wid, sc.t, S.hygiene))
       + '<div class="scene-tag">Xem thử: ' + (by(SEASONS, sc.se) || { name: sc.se }).name + ' · ' + (sc.w === 'all' ? 'mọi thời tiết' : wName(sc.w)) + ' · ' + tm.toLowerCase() + (own ? '' : img ? ' (đang dùng ảnh dự phòng)' : ' (chưa có ảnh, cảnh vẽ tạm)') + '</div></div>';
   }
@@ -129,7 +130,7 @@ function sceneHtml() {
   const key = se + '_' + S.weather + '_' + time;
   const clockTxt = Game.clockLabel(S);
   const img = Workshop.img('scene:' + key) || Workshop.img('scene:' + se + '_all_' + time) || SCENE_IMAGES[key];
-  return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + time + '">'
+  return '<div class="scene' + (img ? ' has-img' : '') + '" data-time="' + time + '" data-wx="' + S.weather + '">'
     + (img ? '<img class="scene-img" src="' + esc(img) + '" alt="Cảnh quán">' : sceneSvg(se, S.weather, time, S.hygiene))
     + DECOR + '<div class="scene-tag">' + Game.weekday(S) + ' · ' + clockTxt + ' · ' + wName(S.weather) + ' · ' + Math.round(Game.tempNow(S)) + '°C</div></div>';
 }
@@ -427,12 +428,47 @@ function afterEvents() {
   if (S.sim && S.sim.wait) { S.sim.wait = false; simLoop(); }
   if (UI.sleepAfter) { UI.sleepAfter = false; doSleep(); }
 }
+
+/* ---------- hiệu ứng (V6): chạy sau mỗi lần vẽ lại ---------- */
+const FX = { key: '', mk: '', prev: {}, money: null };
+function fxAfterRender() {
+  const key = (S.sim ? 'sim' : UI.tab) + '|' + S.phase + '|' + S.day;
+  const lay = $app.querySelector('.layout');
+  if (key !== FX.key && lay) lay.classList.add('fx-in');
+  FX.key = key;
+  const mk = UI.modal ? UI.modal.type + ':' + (UI.modal.node || UI.modal.id || '') : '';
+  const dlg = $app.querySelector('.dialog');
+  if (dlg && mk !== FX.mk) dlg.classList.add('pop');
+  FX.mk = mk;
+  /* thanh chỉ số chạy từ giá trị cũ sang giá trị mới */
+  $app.querySelectorAll('.meter .bar i').forEach(el => {
+    const k = (el.closest('.meter').querySelector('span') || {}).textContent || '';
+    const to = el.style.width, from = FX.prev[k];
+    FX.prev[k] = to;
+    if (from != null && from !== to) { el.style.width = from; void el.offsetWidth; el.style.width = to; }
+  });
+  /* tiền nhảy khi đổi */
+  const mc = $app.querySelector('.chip.money');
+  if (mc) {
+    const v = parseInt(mc.textContent, 10);
+    if (FX.money != null && v !== FX.money) mc.classList.add(v > FX.money ? 'bump-up' : 'bump-down');
+    FX.money = v;
+  }
+  /* hiệu ứng nền (đèn, mành, mưa...) chạy liền mạch qua các lần vẽ lại */
+  const now = performance.now() / 1000;
+  $app.querySelectorAll('.lantern, .noren i, .scene .p, .scene').forEach((el, i) => {
+    const dur = parseFloat(getComputedStyle(el).animationDuration) || 5;
+    const d = '-' + (((now + i * 0.37) % dur)).toFixed(2) + 's';
+    el.style.animationDelay = d; el.style.setProperty('--ph', d);
+  });
+}
 function render() {
   popStory();
   const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, codex: panelCodex, journal: panelJournal, album: panelAlbum, workshop: panelWorkshop };
   document.body.dataset.time = Game.timeOfDay(S);
   const main = S.sim ? panelSim() : panels[UI.tab]();
   $app.innerHTML = header() + sceneHtml() + (S.sim ? '' : tabs()) + '<div class="layout">' + main + side() + '</div>' + modal();
+  fxAfterRender();
   if (UI.tab === 'workshop' && !S.sim) wsApplyFilter();
   if (UI.tab === 'stock' && !S.sim) stockApplyFilter();
   const nm = document.getElementById('nameinput');
