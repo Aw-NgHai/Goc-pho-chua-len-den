@@ -138,7 +138,8 @@ const BOOKS = [
    Bạn vẽ khách rồi điền img. Mỗi lựa chọn: text, next (id nút kế, null = kết thúc),
    fx = hiệu ứng: mood, money, rep, unlock (id món), flag (tên route). */
 const GUESTS = [
-  { id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, exprs: [] }
+  { id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, exprs: [] },
+  { id: 'trac_chi_quan', file: 'trac_chi_quan', name: 'Trác Chỉ Quân', alias: '', age: '28 tuổi', job: 'Bác sĩ', desc: 'Trác Chỉ Quân là một nữ bác sĩ ở Quan Châu. Cô ghé tiệm dần dần rồi thành khách quen của Ngữ Ninh.', img: null, exprs: [] }
 ];
 
 const INTRO = [
