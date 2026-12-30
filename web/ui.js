@@ -379,7 +379,7 @@ function modal() {
       + '<p class="empty">Bản thử: đơn vị tiền và thời lượng mùa đều là tạm.</p>'
       + '<button class="btn coral big" data-act="closemodal">Bắt đầu</button>';
   } else if (m.type === 'name') {
-    body = '<h2>' + esc(GAME_TITLE) + '</h2><p>Cô gái 28 tuổi trở về căn nhà cũ của bà. Tên gốc của cô là ' + esc(DEFAULT_CHAR_NAME) + ', bạn có thể giữ hoặc đổi.</p>'
+    body = '<h2>' + esc(GAME_TITLE) + '</h2><p>Cô gái 25 tuổi trở về căn nhà cũ của bà. Tên gốc của cô là ' + esc(DEFAULT_CHAR_NAME) + ', bạn có thể giữ hoặc đổi.</p>'
       + '<label class="namebox">Tên nhân vật<input id="nameinput" type="text" maxlength="20" value="' + esc(UI.nameDraft) + '" autocomplete="off" placeholder="Nhập tên, tối đa 20 ký tự"></label>'
       + '<p class="empty">Nhân vật chính là một cô gái. Tên được đặt một lần và dùng cho cả câu chuyện.</p><button class="btn coral big" data-act="setname">Bắt đầu</button>';
   } else if (m.type === 'update') {
