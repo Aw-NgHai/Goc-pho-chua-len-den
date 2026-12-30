@@ -1,4 +1,4 @@
 {
- "version": "2026.12.30-14",
- "notes": "Sửa lỗi font tiêu đề bảng phấn (thiếu chữ ư, ơ): đổi sang Patrick Hand."
+ "version": "2026.12.30-15",
+ "notes": "Thêm âm thanh tạm (tạo bằng code): chuông khách đến, tiếng xu, tiếng mưa, nhạc nền nhẹ đổi theo buổi, nút ♪ trên thanh trên."
 }

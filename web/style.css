@@ -602,3 +602,7 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .pcards .ticket:nth-child(4) { animation-delay: .27s; } .pcards .ticket:nth-child(n+5) { animation-delay: .34s; }
 .stamp-void { animation: stampin .3s .35s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .clockchip { transition: background .3s; }
+
+/* nút âm thanh */
+.sndbtn { cursor: pointer; font: inherit; }
+.sndbtn:hover { filter: brightness(1.15); }

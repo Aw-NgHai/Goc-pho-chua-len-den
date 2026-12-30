@@ -33,6 +33,7 @@ function toast(msg, bad) {
   UI.toast = { msg, bad };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { UI.toast = null; paintToast(); }, 2800);
+  if (bad) Snd.play('bad');
   paintToast();
 }
 function paintToast() {
@@ -156,7 +157,8 @@ function header() {
     + '<span class="chip season-' + se.id + '">' + se.name + ' · ngày ' + Game.dayInSeason(S) + '/' + CONFIG.daysPerSeason + '</span>'
     + '<span class="chip w-' + S.weather + '">' + wName(S.weather) + ' · ' + Math.round(Game.tempNow(S)) + '°C</span>'
     + '<span class="chip ghostchip">Mai: ' + wName(S.forecast) + ' · ' + S.forecastTemp + '°C</span>'
-    + '<span class="chip money">' + S.money + ' ' + U + '</span></div>'
+    + '<span class="chip money">' + S.money + ' ' + U + '</span>'
+    + '<button class="chip sndbtn" data-act="snd" title="Bấm để đổi: nhạc + tiếng / chỉ tiếng / tắt">♪ ' + Snd.label() + '</button></div>'
     + '<ol class="steps" aria-label="Các giai đoạn trong ngày">' + steps + '</ol>'
     + '<div class="meters">'
     + bar('Chữa lành', S.mood, 'heal')
@@ -439,7 +441,12 @@ function fxAfterRender() {
   const mk = UI.modal ? UI.modal.type + ':' + (UI.modal.node || UI.modal.id || '') : '';
   const dlg = $app.querySelector('.dialog');
   if (dlg && mk !== FX.mk) dlg.classList.add('pop');
+  if (UI.modal && UI.modal.type === 'event' && mk !== FX.mk) Snd.play('chime');
   FX.mk = mk;
+  Snd.sync({ rain: S.weather === 'mua', time: Game.timeOfDay(S) });
+  const sk = S.sim ? S.day + ':' + S.sim.step : '';
+  if (sk && sk !== FX.sim && S.sim.last) S.sim.last.forEach((c, i) => setTimeout(() => { if (c.k === 'serve') { Snd.play('bell'); setTimeout(() => Snd.play('coin'), 220); } else Snd.play('leave'); }, i * 450));
+  FX.sim = sk;
   /* thanh chỉ số chạy từ giá trị cũ sang giá trị mới */
   $app.querySelectorAll('.meter .bar i').forEach(el => {
     const k = (el.closest('.meter').querySelector('span') || {}).textContent || '';
@@ -524,6 +531,7 @@ const handlers = {
     if (!r.ok) return toast(r.msg, true);
     UI.tab = 'shop'; simLoop();
   },
+  snd: () => { Snd.cycle(); Snd.play('click'); },
   speed: () => { UI.speed = UI.speed === 3 ? 1 : 3; simLoop(); },
   skipsim: () => { while (S.sim && !S.sim.done && !S.sim.wait) Game.simStep(S); },
   simdone: () => {
@@ -561,6 +569,7 @@ document.addEventListener('click', e => { if (e.target.dataset && e.target.datas
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || !S) return;
   const fn = handlers[el.dataset.act]; if (!fn) return;
+  if (el.dataset.act !== 'snd') Snd.play(el.dataset.act === 'sleep' ? 'sleep' : 'click');
   const r = fn(el.dataset);
   if (r && typeof r.then === 'function') { r.then(() => { save(); render(); }); return; }
   save(); render();
