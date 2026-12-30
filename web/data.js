@@ -164,6 +164,42 @@ const UPGRADES = [
   { id: 'goc_anh', name: 'Góc ảnh của bà', group: 'trangtri', price: 280, desc: 'Khung ảnh cũ của bà treo trên tường, nhìn mà thấy lòng yên.', fx: { mood: 2 } }
 ];
 
+/* ===== THÀNH TỰU VÀ MỤC TIÊU THEO MÙA =====
+   kind 'ach' = thành tựu (mốc một lần, đo từ đầu game); kind 'goal' = mục tiêu mùa (đo trong mùa hiện tại, sang mùa là làm lại).
+   metric: served khách đã phục vụ, income xu đã thu từ khách, cook lần nấu, fish cá câu được, harvest lần thu hoạch, plant lần gieo;
+   chỉ thành tựu mới có: rep danh tiếng, mood chữa lành, day ngày, ups số nâng cấp đã mua, recipes số món biết, guests số khách đã gặp,
+   bondlv mức thân thiết cao nhất, album số ảnh kỷ niệm. se (chỉ mục tiêu): mã mùa hoặc 'all'. reward: money xu, mood chữa lành. */
+const ACHS = [
+  { id: 'a_khach1', kind: 'ach', name: 'Vị khách đầu tiên', desc: 'Phục vụ khách lần đầu tiên.', metric: 'served', target: 1, reward: { money: 20, mood: 1 } },
+  { id: 'a_khach10', kind: 'ach', name: 'Quán bắt đầu có tiếng', desc: 'Phục vụ 10 khách.', metric: 'served', target: 10, reward: { money: 50, mood: 2 } },
+  { id: 'a_khach50', kind: 'ach', name: 'Khách quen khắp phố', desc: 'Phục vụ 50 khách.', metric: 'served', target: 50, reward: { money: 120, mood: 3 } },
+  { id: 'a_khach200', kind: 'ach', name: 'Cả con ngõ biết tên quán', desc: 'Phục vụ 200 khách.', metric: 'served', target: 200, reward: { money: 300, mood: 5 } },
+  { id: 'a_thu500', kind: 'ach', name: 'Gom được năm trăm xu', desc: 'Thu tổng cộng 500 xu từ khách.', metric: 'income', target: 500, reward: { money: 40, mood: 1 } },
+  { id: 'a_thu3000', kind: 'ach', name: 'Quán đã có của để dành', desc: 'Thu tổng cộng 3000 xu từ khách.', metric: 'income', target: 3000, reward: { money: 150, mood: 3 } },
+  { id: 'a_nau10', kind: 'ach', name: 'Bếp luôn đỏ lửa', desc: 'Nấu 10 lần.', metric: 'cook', target: 10, reward: { money: 30, mood: 1 } },
+  { id: 'a_nau50', kind: 'ach', name: 'Tay nấu của bà', desc: 'Nấu 50 lần.', metric: 'cook', target: 50, reward: { money: 100, mood: 3 } },
+  { id: 'a_ca5', kind: 'ach', name: 'Cần câu của bà', desc: 'Câu được 5 con cá.', metric: 'fish', target: 5, reward: { money: 30, mood: 1 } },
+  { id: 'a_vuon5', kind: 'ach', name: 'Tay làm vườn', desc: 'Thu hoạch 5 lần.', metric: 'harvest', target: 5, reward: { money: 30, mood: 1 } },
+  { id: 'a_tieng20', kind: 'ach', name: 'Danh tiếng bắt đầu lan', desc: 'Đạt danh tiếng 20.', metric: 'rep', target: 20, reward: { money: 50, mood: 2 } },
+  { id: 'a_tieng60', kind: 'ach', name: 'Người trong phố nhắc tên', desc: 'Đạt danh tiếng 60.', metric: 'rep', target: 60, reward: { money: 150, mood: 4 } },
+  { id: 'a_up3', kind: 'ach', name: 'Sửa sang quán', desc: 'Mua 3 nâng cấp cho quán.', metric: 'ups', target: 3, reward: { money: 60, mood: 2 } },
+  { id: 'a_up12', kind: 'ach', name: 'Quán đẹp như mới', desc: 'Mua 12 nâng cấp cho quán.', metric: 'ups', target: 12, reward: { money: 300, mood: 5 } },
+  { id: 'a_mon8', kind: 'ach', name: 'Sổ công thức dày lên', desc: 'Biết nấu 8 món.', metric: 'recipes', target: 8, reward: { money: 60, mood: 2 } },
+  { id: 'a_gap2', kind: 'ach', name: 'Có người bầu bạn', desc: 'Gặp 2 vị khách.', metric: 'guests', target: 2, reward: { money: 60, mood: 2 } },
+  { id: 'a_than2', kind: 'ach', name: 'Quen thân', desc: 'Thân thiết với một khách đến mức "Quen thân".', metric: 'bondlv', target: 2, reward: { money: 80, mood: 3 } },
+  { id: 'a_trik', kind: 'ach', name: 'Tri kỷ', desc: 'Có một người bạn thân đến mức "Tri kỷ".', metric: 'bondlv', target: 4, reward: { money: 250, mood: 6 } },
+  { id: 'a_album3', kind: 'ach', name: 'Những ký ức đầu tiên', desc: 'Có 3 ảnh trong Album.', metric: 'album', target: 3, reward: { money: 60, mood: 3 } },
+  { id: 'a_mua1', kind: 'ach', name: 'Qua mùa đầu tiên', desc: 'Sống đến ngày thứ 8 ở Quan Châu.', metric: 'day', target: 8, reward: { money: 50, mood: 2 } },
+  { id: 'a_nam1', kind: 'ach', name: 'Tròn một năm ở Quan Châu', desc: 'Sống đến ngày thứ 29, qua đủ bốn mùa.', metric: 'day', target: 29, reward: { money: 300, mood: 8 } },
+  { id: 'g_khach', kind: 'goal', se: 'all', name: 'Mùa này đông khách', desc: 'Phục vụ 25 khách trong mùa.', metric: 'served', target: 25, reward: { money: 40, mood: 1 } },
+  { id: 'g_nau', kind: 'goal', se: 'all', name: 'Bếp bận rộn', desc: 'Nấu 12 lần trong mùa.', metric: 'cook', target: 12, reward: { money: 30, mood: 1 } },
+  { id: 'g_thu', kind: 'goal', se: 'all', name: 'Có của ăn của để', desc: 'Thu 600 xu từ khách trong mùa.', metric: 'income', target: 600, reward: { money: 50, mood: 1 } },
+  { id: 'g_xuan', kind: 'goal', se: 'xuan', name: 'Gieo hạt đầu xuân', desc: 'Gieo 4 luống trong mùa xuân.', metric: 'plant', target: 4, reward: { money: 40, mood: 2 } },
+  { id: 'g_ha', kind: 'goal', se: 'ha', name: 'Câu cá ngày hè', desc: 'Câu 5 con cá trong mùa hè.', metric: 'fish', target: 5, reward: { money: 40, mood: 2 } },
+  { id: 'g_thu2', kind: 'goal', se: 'thu', name: 'Mùa gặt', desc: 'Thu hoạch 4 lần trong mùa thu.', metric: 'harvest', target: 4, reward: { money: 40, mood: 2 } },
+  { id: 'g_dong', kind: 'goal', se: 'dong', name: 'Bếp ấm mùa đông', desc: 'Nấu 18 lần trong mùa đông.', metric: 'cook', target: 18, reward: { money: 60, mood: 2 } }
+];
+
 const INTRO = [
   'Vân Trạch, mười một giờ đêm. {ten}, 25 tuổi, đặt tờ đơn xin nghỉ lên bàn. Lần đầu sau nhiều tháng, lồng ngực cô nhẹ đi một chút.',
   'Sáng hôm sau, cô lên chuyến xe về Quan Châu (關州), về ngôi nhà cũ của bà đã bỏ trống nhiều năm.',

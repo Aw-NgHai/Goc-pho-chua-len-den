@@ -627,3 +627,7 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .tut-list { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 2px; } .tut-list li { opacity: .7; } .tut-list li.ok { opacity: .9; color: #9be7b3; } .tut-list li.now { opacity: 1; font-weight: 700; color: #ffd98a; }
 .tut-fab { position: fixed; right: 16px; bottom: 16px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #e9ae3c; background: #2b4a3a; color: #ffd98a; font: 800 22px var(--font-body); cursor: pointer; z-index: 15; box-shadow: var(--e3); }
 .tut-fab:hover { filter: brightness(1.2); }
+
+/* thành tựu */
+.ach-card.own { opacity: .85; } .ach-card .bondbar .bar i { background: linear-gradient(90deg, #2a9d6a, #62d59a); }
+.grid > .ach-card::before { content: none !important; }

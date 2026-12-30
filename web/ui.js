@@ -168,7 +168,7 @@ function header() {
 }
 
 function tabs() {
-  const list = [['house', 'Nhà'], ['farm', 'Vườn và chuồng'], ['pond', 'Ao câu'], ['market', 'Chợ'], ['stock', 'Kho'], ['kitchen', 'Bếp'], ['shop', 'Tiệm'], ['upgrade', 'Nâng cấp'], ['book', 'Sổ công thức'], ['codex', 'Sổ tay'], ['journal', 'Nhật ký'], ['album', 'Album'], ['workshop', 'Xưởng']];
+  const list = [['house', 'Nhà'], ['farm', 'Vườn và chuồng'], ['pond', 'Ao câu'], ['market', 'Chợ'], ['stock', 'Kho'], ['kitchen', 'Bếp'], ['shop', 'Tiệm'], ['upgrade', 'Nâng cấp'], ['book', 'Sổ công thức'], ['codex', 'Sổ tay'], ['journal', 'Nhật ký'], ['album', 'Album'], ['ach', 'Thành tựu'], ['workshop', 'Xưởng']];
   return '<nav class="tabs" role="tablist">' + list.map(([id, n]) => {
     let tip = '';
     if (id === 'farm' && S.plots.some(p => p && p.left === 0)) tip = '<span class="tip">chín</span>';
@@ -484,7 +484,7 @@ function fxAfterRender() {
 }
 function render() {
   popStory();
-  const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, upgrade: panelUpgrade, codex: panelCodex, journal: panelJournal, album: panelAlbum, workshop: panelWorkshop };
+  const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, upgrade: panelUpgrade, codex: panelCodex, journal: panelJournal, album: panelAlbum, ach: panelAch, workshop: panelWorkshop };
   document.body.dataset.time = Game.timeOfDay(S);
   const main = S.sim ? panelSim() : panels[UI.tab]();
   $app.innerHTML = header() + sceneHtml() + (S.sim ? '' : tabs()) + tutHtml() + '<div class="layout">' + main + side() + '</div>' + modal();
@@ -501,7 +501,7 @@ let simTimer = 0;
 function simLoop() {
   clearTimeout(simTimer);
   if (!S || S.phase !== 1 || !S.sim || S.sim.done || S.sim.wait) return;
-  simTimer = setTimeout(() => { Game.simStep(S); save(); render(); simLoop(); }, UI.speed === 3 ? 350 : 1100);
+  simTimer = setTimeout(() => { Game.simStep(S); achCheck(); save(); render(); simLoop(); }, UI.speed === 3 ? 350 : 1100);
 }
 
 /* ---------- xử lý bấm nút ---------- */
@@ -585,8 +585,8 @@ document.addEventListener('click', e => {
   const fn = handlers[el.dataset.act]; if (!fn) return;
   if (el.dataset.act !== 'snd') Snd.play(el.dataset.act === 'sleep' ? 'sleep' : 'click');
   const r = fn(el.dataset);
-  if (r && typeof r.then === 'function') { r.then(() => { save(); render(); }); return; }
-  save(); render();
+  if (r && typeof r.then === 'function') { r.then(() => { achCheck(); save(); render(); }); return; }
+  achCheck(); save(); render();
 });
 
 function start(data) {

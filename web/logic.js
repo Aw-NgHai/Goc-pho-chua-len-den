@@ -33,6 +33,38 @@ const Game = (() => {
   const evFlow = e => (e && e.nodes && Object.keys(e.nodes).length)
     ? { start: e.nodes[e.start] ? e.start : Object.keys(e.nodes)[0], nodes: e.nodes }
     : { start: 'n1', nodes: { n1: { who: '', text: (e && e.text) || '', choices: [] } } };
+  /* ===== THÀNH TỰU VÀ MỤC TIÊU MÙA ===== */
+  const cntOf = (s, k) => (s.cnt && s.cnt[k]) || 0;
+  const bump = (s, k, n) => { if (!s.cnt) s.cnt = {}; s.cnt[k] = cntOf(s, k) + (n === undefined ? 1 : n); };
+  const CUM = {
+    served: s => s.served || 0, income: s => cntOf(s, 'income'), cook: s => cntOf(s, 'cook'), fish: s => cntOf(s, 'fish'), harvest: s => cntOf(s, 'harvest'), plant: s => cntOf(s, 'plant'),
+    rep: s => s.rep, mood: s => s.mood, day: s => s.day, ups: s => Object.keys(s.up || {}).length, recipes: s => s.known.length, guests: s => Object.keys(s.guestsDone || {}).length,
+    bondlv: s => GUESTS.reduce((m, g) => Math.max(m, bondLevel(s, g.id)), 0), album: s => (s.album || []).length
+  };
+  const BASE_KEYS = ['served', 'income', 'cook', 'fish', 'harvest', 'plant'];
+  const snapBase = s => { s.sbase = { no: seasonNo(s.day) }; BASE_KEYS.forEach(k => { s.sbase[k] = CUM[k](s); }); };
+  const achVal = (s, a) => { const f = CUM[a.metric]; if (!f) return 0; return a.kind === 'goal' ? f(s) - ((s.sbase || {})[a.metric] || 0) : f(s); };
+  const goalActive = (s, a) => a.kind === 'goal' && (a.se === 'all' || !a.se || a.se === season(s).id);
+  const goalKey = (s, a) => seasonNo(s.day) + ':' + a.id;
+  const achDone = (s, a) => a.kind === 'goal' ? !!(s.goalDone && s.goalDone[goalKey(s, a)]) : !!(s.ach && s.ach[a.id]);
+  /* xét mọi thành tựu và mục tiêu mùa, cái nào đạt thì tặng thưởng một lần; trả về danh sách thông báo */
+  function checkAch(s) {
+    if (!s.ach) s.ach = {}; if (!s.goalDone) s.goalDone = {};
+    if (!s.sbase) snapBase(s);
+    const msgs = [];
+    ACHS.forEach(a => {
+      if (a.kind === 'goal' && !goalActive(s, a)) return;
+      if (achDone(s, a) || !(+a.target > 0) || achVal(s, a) < +a.target) return;
+      if (a.kind === 'goal') s.goalDone[goalKey(s, a)] = s.day; else s.ach[a.id] = s.day;
+      const r = a.reward || [], parts = [];
+      if (+(a.reward || {}).money) { s.money += +a.reward.money; parts.push('+' + a.reward.money + ' ' + CONFIG.unit); }
+      if (+(a.reward || {}).mood) { gain(s, +a.reward.mood); parts.push('chữa lành +' + a.reward.mood); }
+      const m = (a.kind === 'goal' ? 'Xong mục tiêu mùa: ' : 'Thành tựu: ') + a.name + (parts.length ? ' (' + parts.join(', ') + ')' : '') + '.';
+      log(s, m); msgs.push(m);
+    });
+    return msgs;
+  }
+
   /* ===== NÂNG CẤP QUÁN ===== */
   const upFx = s => {
     const r = { cust: 0, price: 0, mood: 0, ware: 0, hyg: 0 };
@@ -47,6 +79,10 @@ const Game = (() => {
   function buyUpgrade(s, id) {
     const u = by(UPGRADES, id); if (!u) return fail('Không có nâng cấp này.');
     if (!s.up) s.up = {};
+    if (!s.cnt) s.cnt = {};
+    if (!s.ach) s.ach = {};
+    if (!s.goalDone) s.goalDone = {};
+    if (!s.sbase) snapBase(s);
     if (!s.tut) s.tut = (s.day > 1 || s.served > 0) ? { hide: true } : {};   // save cũ đã chơi thì không ép hiện hướng dẫn
     if (s.up[id]) return fail('Đã có nâng cấp này rồi.');
     const why = upLocked(s, u); if (why) return fail(why);
@@ -154,7 +190,7 @@ const Game = (() => {
       hygiene: CONFIG.startHygiene, ware: { total: CONFIG.startWare, dirty: 0 },
       inv: Object.assign({}, START_INV), portions: {}, rooms: {},
       plots: Array(CONFIG.plots).fill(null), coopFed: false, fishToday: 0, restedToday: false,
-      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {}, up: {}, tut: {},
+      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {}, up: {}, tut: {}, cnt: {}, ach: {}, goalDone: {}, sbase: null,
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
       name: '', album: [], log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
@@ -422,7 +458,7 @@ const Game = (() => {
       }
       const uf = upFx(s), pr = Math.round(want.price * (1 + uf.price / 100));
       s.portions[want.id] -= 1; s.ware.dirty += 1;
-      s.money += pr; sim.income += pr; sim.served += 1; s.served = (s.served || 0) + 1;
+      s.money += pr; bump(s, 'income', pr); sim.income += pr; sim.served += 1; s.served = (s.served || 0) + 1;
       s.today.served += 1; s.today.income += pr; s.today.sold[want.id] = (s.today.sold[want.id] || 0) + 1;
       s.rep += 1; gain(s, 1);
       let isFav = false, up = '';
@@ -478,7 +514,8 @@ const Game = (() => {
     arrived.forEach(o => { s.inv[o.item] = have(s, o.item) + o.n; notes.push('Hàng đặt đã tới: ' + o.n + ' ' + item(o.item).name + '.'); });
     s.orders = s.orders.filter(o => o.arrive > s.day + 1);
     const before = season(s).id;
-    s.day += 1; s.today = freshToday(s); s.phase = 0; s.servedToday = false; s.fishToday = 0; s.restedToday = false; s.sim = null;
+    s.day += 1; if (!s.sbase || s.sbase.no !== seasonNo(s.day)) { snapBase(s); notes.push('Sang mùa mới, mục tiêu mùa được làm mới.'); }
+    s.today = freshToday(s); s.phase = 0; s.servedToday = false; s.fishToday = 0; s.restedToday = false; s.sim = null;
     if (roomDone(s, 'tiem')) {
       s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perDay);
       notes.push(s.hygiene < 40 ? 'Bụi bám dày, tiệm đã khá bẩn.' : 'Bụi bám thêm một lớp mỏng.');
@@ -501,10 +538,11 @@ const Game = (() => {
     return 'dem';
   }
 
+  const counted = (k, fn) => (s, ...a) => { const r = fn(s, ...a); if (r && r.ok) bump(s, k); return r; };
   return { setName, newState, season, seasonForDay, dayInSeason, roomDone, have, cleanWare, menu, canCook, item, recipe, room, weatherInfo,
     demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
     recipeGated, itemLocked, checkStory, finishEvent, beforeSleep, evFlow, yearOf, seasonNo, weekdayOf,
-    cleanRoom, rest, mop, wash, plant, harvest, feedCoop, fish, buy, buyBook, sell, cook,
+    cleanRoom, rest, mop, wash, plant: counted('plant', plant), harvest: counted('harvest', harvest), feedCoop, fish: counted('fish', fish), buy, buyBook, sell, cook: counted('cook', cook), checkAch, achVal, achDone, goalActive, snapBase,
     upFx, upLocked, buyUpgrade, bondLevel, bondPts, addBond, startService, simStep, finishSim, endDay };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

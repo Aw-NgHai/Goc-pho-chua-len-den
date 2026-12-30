@@ -5,9 +5,9 @@
 const clone = o => JSON.parse(JSON.stringify(o));
 
 const Workshop = (() => {
-  const BASE = { recipes: clone(RECIPES), items: clone(ITEMS), crops: clone(CROPS), books: clone(BOOKS), guests: clone(GUESTS), story: clone(STORY), weather: clone(WEATHER), upgrades: clone(UPGRADES), wbs: clone(WEATHER_BY_SEASON), tw: clone(TEMP.weather) };
+  const BASE = { recipes: clone(RECIPES), items: clone(ITEMS), crops: clone(CROPS), books: clone(BOOKS), guests: clone(GUESTS), story: clone(STORY), weather: clone(WEATHER), upgrades: clone(UPGRADES), achs: clone(ACHS), wbs: clone(WEATHER_BY_SEASON), tw: clone(TEMP.weather) };
   const LKEY = 'goc-pho-workshop-v1', OLD_LKEY = 'quan-chau-workshop-v1';
-  const blank = () => ({ recipes: [], items: [], crops: [], guests: [], story: [], weather: [], upgrades: [], images: {}, descs: {}, order: {} });
+  const blank = () => ({ recipes: [], items: [], crops: [], guests: [], story: [], weather: [], upgrades: [], achs: [], images: {}, descs: {}, order: {} });
   let data = blank(), dirty = false, mode = 'local', dbDoc = null, assetsApi = null;
   let info = {};
   let content = null;   // nội dung tác giả gửi kèm bản game (content/workshop.json), nằm dưới dữ liệu riêng của người chơi
@@ -33,7 +33,7 @@ const Workshop = (() => {
   }
   const normalize = d => {
     const o = blank();
-    if (d && typeof d === 'object') for (const k of ['recipes', 'items', 'crops', 'guests', 'story', 'weather', 'upgrades']) if (Array.isArray(d[k])) o[k] = d[k];
+    if (d && typeof d === 'object') for (const k of ['recipes', 'items', 'crops', 'guests', 'story', 'weather', 'upgrades', 'achs']) if (Array.isArray(d[k])) o[k] = d[k];
     o.guests = o.guests.map(g => {
       if (!g || !g.nodes) return g;
       if (!o.story.some(e => e.id === 'sk_' + g.id)) o.story.push(guestToEvent(g));
@@ -62,8 +62,8 @@ const Workshop = (() => {
   async function setOrder(kind, ids) { data.order = Object.assign({}, data.order, { [kind]: ids.slice() }); await persist(); }
   function apply() {
     mix(RECIPES, BASE.recipes, eff('recipes')); mix(ITEMS, BASE.items, eff('items')); mix(CROPS, BASE.crops, eff('crops')); mix(GUESTS, BASE.guests, eff('guests')); mix(STORY, BASE.story, eff('story'));
-    mix(WEATHER, BASE.weather, eff('weather')); mix(UPGRADES, BASE.upgrades, eff('upgrades'));
-    sortBy(RECIPES, 'recipes'); sortBy(ITEMS, 'items'); sortBy(GUESTS, 'guests'); sortBy(STORY, 'story'); sortBy(WEATHER, 'weather'); sortBy(UPGRADES, 'upgrades');
+    mix(WEATHER, BASE.weather, eff('weather')); mix(UPGRADES, BASE.upgrades, eff('upgrades')); mix(ACHS, BASE.achs, eff('achs'));
+    sortBy(RECIPES, 'recipes'); sortBy(ITEMS, 'items'); sortBy(GUESTS, 'guests'); sortBy(STORY, 'story'); sortBy(WEATHER, 'weather'); sortBy(UPGRADES, 'upgrades'); sortBy(ACHS, 'achs');
     SEASONS.forEach(se => { WEATHER_BY_SEASON[se.id] = clone(BASE.wbs[se.id] || {}); });
     Object.keys(TEMP.weather).forEach(k => delete TEMP.weather[k]); Object.assign(TEMP.weather, clone(BASE.tw));
     WEATHER.forEach(x => {
@@ -104,7 +104,7 @@ const Workshop = (() => {
       try { const c = await api('content').then(r => r.json()); info = c.info || {}; content = c.data ? normalize(c.data) : null; } catch (e) { content = null; }
       if (j.data) { data = normalize(j.data); toLocal(); apply(); return true; }
       if (content) { apply(); return true; }
-      if (data.recipes.length || data.items.length || data.guests.length || data.story.length || data.weather.length || data.upgrades.length || Object.keys(data.images).length) await persist();
+      if (data.recipes.length || data.items.length || data.guests.length || data.story.length || data.weather.length || data.upgrades.length || data.achs.length || Object.keys(data.images).length) await persist();
       return true;
     } catch (e) { return false; }
   }
@@ -124,7 +124,7 @@ const Workshop = (() => {
       mode = 'db';
       if (dirty) { await dbDoc.set(Object.assign({ v: 1 }, data)); dirty = false; toLocal(); return false; }
       if (snap.exists) { data = normalize(snap.data()); toLocal(); apply(); return true; }
-      if (data.recipes.length || data.items.length || data.guests.length || data.story.length || data.weather.length || data.upgrades.length || Object.keys(data.images).length) { await dbDoc.set(Object.assign({ v: 1 }, data)); }
+      if (data.recipes.length || data.items.length || data.guests.length || data.story.length || data.weather.length || data.upgrades.length || data.achs.length || Object.keys(data.images).length) { await dbDoc.set(Object.assign({ v: 1 }, data)); }
       return false;
     } catch (e) { return false; }
   }
@@ -172,6 +172,12 @@ const Workshop = (() => {
     data.upgrades = data.upgrades.filter(x => x.id !== id);
     await persist();
   }
+  async function saveAch(a) {
+    const i = data.achs.findIndex(x => x.id === a.id);
+    if (i >= 0) data.achs[i] = a; else data.achs.push(a);
+    await persist();
+  }
+  async function deleteAch(id) { data.achs = data.achs.filter(x => x.id !== id); await persist(); }
   async function deleteWeather(id) {
     data.weather = data.weather.filter(x => x.id !== id);
     if (!BASE.weather.some(x => x.id === id)) { delete data.descs['weather:' + id]; Object.keys(data.images).filter(k => k.indexOf('scene:') === 0 && k.split('_')[1] === id).forEach(k => delete data.images[k]); }
@@ -271,7 +277,7 @@ const Workshop = (() => {
   }
 
   /* ---- sao lưu ---- */
-  const exportJson = () => JSON.stringify({ v: 1, recipes: data.recipes, items: data.items, crops: data.crops, guests: data.guests, story: data.story, weather: data.weather, upgrades: data.upgrades, images: data.images, descs: data.descs, order: data.order });
+  const exportJson = () => JSON.stringify({ v: 1, recipes: data.recipes, items: data.items, crops: data.crops, guests: data.guests, story: data.story, weather: data.weather, upgrades: data.upgrades, achs: data.achs, images: data.images, descs: data.descs, order: data.order });
   async function setDesc(slot, text) {
     const t = String(text || '').trim();
     if (t) data.descs[slot] = t.slice(0, 600); else delete data.descs[slot];
@@ -295,6 +301,9 @@ const Workshop = (() => {
     isBuiltinRecipe: id => BASE.recipes.some(r => r.id === id),
     isCustomRecipe: id => data.recipes.some(r => r.id === id),
     isCustomItem: id => data.items.some(r => r.id === id),
+    isBuiltinAch: id => BASE.achs.some(x => x.id === id),
+    isCustomAch: id => data.achs.some(x => x.id === id),
+    saveAch, deleteAch,
     isBuiltinUpgrade: id => BASE.upgrades.some(x => x.id === id),
     isCustomUpgrade: id => data.upgrades.some(x => x.id === id),
     saveUpgrade, deleteUpgrade,
