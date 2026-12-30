@@ -33,12 +33,33 @@ const Game = (() => {
   const evFlow = e => (e && e.nodes && Object.keys(e.nodes).length)
     ? { start: e.nodes[e.start] ? e.start : Object.keys(e.nodes)[0], nodes: e.nodes }
     : { start: 'n1', nodes: { n1: { who: '', text: (e && e.text) || '', choices: [] } } };
+  /* ===== ĐỘ THÂN THIẾT với khách quen ===== */
+  const bondPts = (s, id) => (s.bond && s.bond[id]) || 0;
+  const bondLevel = (s, id) => { const p = bondPts(s, id); let l = 0; CONFIG.bond.levels.forEach((x, i) => { if (p >= x[1]) l = i; }); return l; };
+  function addBond(s, id, n) {
+    const g = by(GUESTS, id); if (!g || !n) return [];
+    if (!s.bond) s.bond = {}; if (!s.bondGot) s.bondGot = {};
+    const before = bondLevel(s, id); s.bond[id] = Math.max(0, bondPts(s, id) + Math.round(n));
+    const after = bondLevel(s, id), msgs = [];
+    for (let L = before + 1; L <= after; L++) {
+      if (s.bondGot[id + ':' + L]) continue; s.bondGot[id + ':' + L] = true;
+      let m = g.name + ' giờ là "' + CONFIG.bond.levels[L][0] + '" với bạn.';
+      const gf = (g.gifts || {})[L] || {}, parts = [];
+      if (+gf.money) { s.money += +gf.money; parts.push(gf.money + ' ' + CONFIG.unit); }
+      if (gf.recipe && by(RECIPES, gf.recipe) && !s.known.includes(gf.recipe)) { s.known.push(gf.recipe); parts.push('công thức ' + by(RECIPES, gf.recipe).name); }
+      if (gf.item && by(ITEMS, gf.item)) { if (!s.unlockedItems.includes(gf.item)) s.unlockedItems.push(gf.item); s.inv[gf.item] = (s.inv[gf.item] || 0) + CONFIG.bond.giftQty; parts.push(by(ITEMS, gf.item).name + ' ×' + CONFIG.bond.giftQty); }
+      if (parts.length) m += ' Quà: ' + parts.join(', ') + '.';
+      msgs.push(m); log(s, m);
+    }
+    return msgs;
+  }
   const picked = (s, id, f) => !f || ((s.picks && s.picks[id]) || []).includes(f);
   const condOk = (s, c) => {
     switch (c.t) {
       case 'day': return s.day >= +c.v;
       case 'room': return !!by(ROOMS, c.v) && (s.rooms[c.v] || 0) >= by(ROOMS, c.v).steps;
       case 'guest': return !!s.guestsDone[c.v] && (!c.f || s.guestsDone[c.v] === c.f);
+      case 'bond': return !!s.guestsDone[c.v] && bondLevel(s, c.v) >= (+c.f || 1);
       case 'mood': return s.mood >= +c.v;
       case 'rep': return s.rep >= +c.v;
       case 'served': return (s.served || 0) >= +c.v;
@@ -87,6 +108,7 @@ const Game = (() => {
       if (fx.mood) sum.push('Chữa lành ' + (fx.mood > 0 ? '+' : '') + fx.mood);
       if (fx.money) sum.push('Tiền ' + (fx.money > 0 ? '+' : '') + fx.money + ' ' + CONFIG.unit);
       if (fx.rep) sum.push('Danh tiếng ' + (fx.rep > 0 ? '+' : '') + fx.rep);
+      if (fx.bondG && +fx.bondN) { const bg = by(GUESTS, fx.bondG); if (bg) { sum.push('Thân thiết với ' + bg.name + ' ' + (fx.bondN > 0 ? '+' : '') + fx.bondN); addBond(s, fx.bondG, +fx.bondN).forEach(m => sum.push(m)); } }
       if (fx.flag) flags.push(fx.flag);
     });
     s.picks[e.id] = flags;
@@ -109,7 +131,7 @@ const Game = (() => {
       hygiene: CONFIG.startHygiene, ware: { total: CONFIG.startWare, dirty: 0 },
       inv: Object.assign({}, START_INV), portions: {}, rooms: {},
       plots: Array(CONFIG.plots).fill(null), coopFed: false, fishToday: 0, restedToday: false,
-      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {},
+      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {},
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
       name: '', album: [], log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
@@ -157,6 +179,8 @@ const Game = (() => {
     if (!s.unlockedItems) s.unlockedItems = [];
     if (!s.picks) s.picks = {};
     if (!s.album) s.album = [];
+    if (!s.bond) s.bond = {};
+    if (!s.bondGot) s.bondGot = {};
     /* khách cũ đã gặp -> sự kiện tương ứng coi như đã xảy ra */
     Object.keys(s.guestsDone || {}).forEach(g => {
       const id = 'sk_' + g;
@@ -333,16 +357,18 @@ const Game = (() => {
     s.phase = 1; s.servedToday = true;
     s.sim = { step: 0, events: [], served: 0, left: 0, income: 0, done: false, guest: null, seats: Array(CONFIG.service.seats).fill(null), last: [],
       startHygiene: Math.round(s.hygiene) };
+    /* khách quen đã gặp: hôm nay ai ghé, vào bước nào */
+    s.sim.visitors = GUESTS.filter(g => s.guestsDone[g.id] && Math.random() < CONFIG.bond.visitChance).map(g => ({ id: g.id, step: 1 + Math.floor(Math.random() * (CONFIG.service.steps - 3)) }));
     const w = weatherInfo(s.weather);
     s.sim.events.push({ t: clock(0), k: 'info', text: 'Mở cửa tiệm. Hôm nay ' + w.name.toLowerCase() + '.' });
     log(s, 'Bắt đầu phục vụ khách.');
     return ok('Mở tiệm.');
   }
 
-  function leave(s, sim, t, who, why) {
+  function leave(s, sim, t, who, why, name) {
     sim.left += 1; s.today.left += 1; s.rep = Math.max(0, s.rep - 1);
     sim.events.push({ t, k: 'leave', text: who + ' ' + why });
-    (sim.last = sim.last || []).push({ k: 'leave', why, av: Math.floor(Math.random() * 6) });
+    (sim.last = sim.last || []).push({ k: 'leave', why, av: Math.floor(Math.random() * 6), name: name || '' });
   }
 
   function simStep(s) {
@@ -354,33 +380,37 @@ const Game = (() => {
     /* chỗ ngồi: khách ăn xong thì rời bàn; sim.last là các khách mới đến hoặc bỏ về ở bước này, để màn hình vẽ thẻ */
     if (!sim.seats) sim.seats = Array(C.seats).fill(null);
     sim.seats = sim.seats.map(x => (x && x.until > sim.step ? x : null)); sim.last = [];
-    for (let i = 1; i <= n; i++) {
-      const who = 'Khách';
-      if (Math.random() < walkAwayChance(s.hygiene)) { leave(s, sim, t, who, 'nhìn quanh thấy tiệm bẩn, quay đi.'); continue; }
-      if (cleanWare(s) < 1) { leave(s, sim, t, who, 'chờ mãi vì hết chén bát sạch, bỏ về.'); continue; }
+    const customer = (who, vid) => {
+      const vg = vid ? by(GUESTS, vid) : null, nm = vg ? vg.name : '';
+      if (Math.random() < walkAwayChance(s.hygiene)) { leave(s, sim, t, who, 'nhìn quanh thấy tiệm bẩn, quay đi.', nm); return; }
+      if (cleanWare(s) < 1) { leave(s, sim, t, who, 'chờ mãi vì hết chén bát sạch, bỏ về.', nm); return; }
       const avail = dishes.filter(d => (s.portions[d.id] || 0) > 0);
-      if (!avail.length) { leave(s, sim, t, who, 'hỏi món nhưng đã hết sạch, bỏ về.'); continue; }
+      if (!avail.length) { leave(s, sim, t, who, 'hỏi món nhưng đã hết sạch, bỏ về.', nm); return; }
       const pickW = list => {
         let r = Math.random() * list.reduce((a, d) => a + dishWeight(s, d), 0);
         for (const d of list) { r -= dishWeight(s, d); if (r <= 0) return d; }
         return list[list.length - 1];
       };
-      let want = pickW(dishes);
+      let want = vg && vg.fav && avail.some(d => d.id === vg.fav) && Math.random() < CONFIG.bond.favChance ? avail.find(d => d.id === vg.fav) : pickW(dishes);
       if (!(s.portions[want.id] > 0)) {
         if (Math.random() < 0.5) { const alt = pickW(avail); sim.events.push({ t, k: 'info', text: 'Hết ' + want.name + ', khách đổi sang ' + alt.name + '.' }); want = alt; }
-        else { leave(s, sim, t, who, 'muốn ' + want.name + ' nhưng đã hết, bỏ về.'); continue; }
+        else { leave(s, sim, t, who, 'muốn ' + want.name + ' nhưng đã hết, bỏ về.', nm); return; }
       }
       s.portions[want.id] -= 1; s.ware.dirty += 1;
       s.money += want.price; sim.income += want.price; sim.served += 1; s.served = (s.served || 0) + 1;
       s.today.served += 1; s.today.income += want.price; s.today.sold[want.id] = (s.today.sold[want.id] || 0) + 1;
       s.rep += 1; gain(s, 1);
+      let isFav = false, up = '';
+      if (vg) { isFav = want.id === vg.fav; const msgs = addBond(s, vg.id, CONFIG.bond.visit + (isFav ? CONFIG.bond.fav : 0)); msgs.forEach(m => sim.events.push({ t, k: 'info', text: m })); if (msgs.length) up = CONFIG.bond.levels[bondLevel(s, vg.id)][0]; }
       s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perCustomer);
       sim.events.push({ t, k: 'serve', text: who + ' gọi ' + want.name + ' (+' + want.price + ' ' + CONFIG.unit + ').' });
       const av = Math.floor(Math.random() * 6), free = sim.seats.map((x, j) => (x ? -1 : j)).filter(j => j >= 0);
       const seat = free.length ? free[Math.floor(Math.random() * free.length)] : -1;   // hết chỗ thì mua mang đi, không đổi tiền hay số khách
       if (seat >= 0) sim.seats[seat] = { av, dish: want.id, until: sim.step + 2 + Math.floor(Math.random() * 2) };
-      sim.last.push({ k: 'serve', dish: want.id, price: want.price, av, seat });
-    }
+      sim.last.push({ k: 'serve', dish: want.id, price: want.price, av, seat, name: nm, fav: isFav, up });
+    };
+    for (let i = 1; i <= n; i++) customer('Khách', null);
+    (sim.visitors || []).forEach(v => { if (v.step === sim.step && !v.done) { v.done = true; const vgx = by(GUESTS, v.id); if (vgx) customer(vgx.name, v.id); } });
     if (n === 0 && sim.step > 0 && sim.step % 3 === 0) sim.events.push({ t, k: 'info', text: 'Quán vắng, ngoài đường ' + (W.rain ? 'mưa rả rích.' : 'ít người qua lại.') });
     sim.step += 1;
     if (!sim.done && sim.step === Math.floor(C.steps / 2)) {
@@ -449,6 +479,6 @@ const Game = (() => {
     demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
     recipeGated, itemLocked, checkStory, finishEvent, beforeSleep, evFlow, yearOf, seasonNo, weekdayOf,
     cleanRoom, rest, mop, wash, plant, harvest, feedCoop, fish, buy, buyBook, sell, cook,
-    startService, simStep, finishSim, endDay };
+    bondLevel, bondPts, addBond, startService, simStep, finishSim, endDay };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

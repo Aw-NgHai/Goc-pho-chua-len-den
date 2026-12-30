@@ -18,6 +18,8 @@ const CONFIG = {
   hygiene: { perDay: 8, perCustomer: 1.2, mopGain: 30, afterRoom: 70 },
   /* Phục vụ 12:00 đến 21:00 = 18 bước x 30 phút. Hai đợt đông: trưa 12:30-13:30, tối 18:30-19:30.
      rushScale giữ tổng số khách mỗi ngày bằng thời 10 bước (tổng đường cũ 10,2 / tổng đường mới 15,4). */
+  /* độ thân thiết với khách quen: mức = [tên, điểm cần để đạt]; mỗi lần ghé +visit, gọi đúng món yêu thích +fav; khách đã gặp ghé tiệm mỗi ngày với xác suất visitChance */
+  bond: { levels: [['Người lạ', 0], ['Quen mặt', 8], ['Quen thân', 25], ['Thân thiết', 50], ['Tri kỷ', 90]], visit: 2, fav: 4, favChance: 0.7, visitChance: 0.45, giftQty: 3 },
   service: { steps: 18, startHour: 12, baseRate: 0.6, repDiv: 30, rushScale: 0.662, seats: 6,
              rush: [0.5, 1, 1.3, 1.1, 0.7, 0.45, 0.3, 0.3, 0.35, 0.5, 0.7, 0.9, 1.3, 1.6, 1.6, 1.3, 0.9, 0.6] }
 };

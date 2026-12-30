@@ -1,5 +1,14 @@
 'use strict';
 /* ===== SỔ TAY: xem ảnh và mô tả chi tiết của món ăn, nguyên liệu, khách, khung cảnh ===== */
+/* độ thân thiết: tên mức, thanh tiến độ, các đoạn mô tả đã mở */
+function bondHtml(g) {
+  if (!g) return '';
+  const lv = CONFIG.bond.levels, p = Game.bondPts(S, g.id), L = Game.bondLevel(S, g.id), nx = lv[L + 1];
+  const pct = nx ? Math.round((p - lv[L][1]) / (nx[1] - lv[L][1]) * 100) : 100;
+  let h = '<h3>Độ thân thiết</h3><div class="bondbar"><div class="row between"><b>' + esc(lv[L][0]) + '</b><span>' + (nx ? p + '/' + nx[1] + ' để lên "' + esc(nx[0]) + '"' : p + ' điểm, đã đạt mức cao nhất') + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+  const notes = lv.slice(1).map((l, k) => { const n = (g.notes || {})[k + 1]; if (!n) return ''; return k + 1 <= L ? '<p class="bondnote"><b>' + esc(l[0]) + '.</b> ' + esc(T(n)) + '</p>' : '<p class="bondnote lock"><b>' + esc(l[0]) + '.</b> ??? (mở khi đạt mức này)</p>'; }).join('');
+  return h + notes;
+}
 const CX_TABS = [['recipe', 'Món ăn'], ['item', 'Nguyên liệu'], ['guest', 'Khách'], ['place', 'Khung cảnh']];
 
 function defaultDesc(slot) {
@@ -70,7 +79,7 @@ function codexDetail(key) {
   } else if (kind === 'guest' && !e.locked) {
     const g = by(GUESTS, id), fav = g && g.fav && by(RECIPES, g.fav);
     facts = '<table class="info">' + (g && g.age ? dRow('Tuổi', esc(g.age)) : '') + (g && g.job ? dRow('Nghề nghiệp', esc(g.job)) : '')
-      + (g && g.traits ? dRow('Tính cách, sở thích', esc(T(g.traits))) : '') + (fav ? dRow('Món yêu thích', esc(fav.name)) : '') + dRow('Đã gặp', 'Rồi') + '</table>';
+      + (g && g.traits ? dRow('Tính cách, sở thích', esc(T(g.traits))) : '') + (fav ? dRow('Món yêu thích', esc(fav.name)) : '') + dRow('Đã gặp', 'Rồi') + '</table>' + bondHtml(g);
   } else if (kind === 'room') {
     const r = by(ROOMS, id); facts = '<table class="info">' + dRow('Mở khóa', esc(r.unlock)) + dRow('Tình trạng', Game.roomDone(S, id) ? 'Đã dọn xong' : (S.rooms[id] || 0) + '/' + r.steps + ' lần dọn') + '</table>';
   } else if (kind === 'weather') {

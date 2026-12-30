@@ -343,8 +343,8 @@ function patronCards(sim) {
   const L = sim.last || [];
   if (!L.length) return '<p class="empty2">Chưa có khách mới.</p>';
   return '<div class="pcards">' + L.map(c => c.k === 'serve'
-    ? '<div class="ticket">' + '<div class="tk-head">ORDER</div>' + '<div class="tk-body">' + patronSvg(c.av) + '<div><b>' + esc((Game.recipe(c.dish) || { name: '' }).name) + '</b><span class="tk-price">' + c.price + ' ' + U + '</span>' + (c.seat < 0 ? '<span class="tk-note">mang đi</span>' : '') + '</div></div></div>'
-    : '<div class="ticket void"><div class="tk-head">ORDER HỦY</div><div class="tk-body">' + patronSvg(c.av) + '<div><span class="tk-note">' + esc(c.why) + '</span></div></div><span class="stamp-void">BỎ VỀ</span></div>').join('') + '</div>';
+    ? '<div class="ticket' + (c.name ? ' vip' : '') + '">' + '<div class="tk-head">' + (c.name ? esc(c.name).toUpperCase() : 'ORDER') + '</div>' + '<div class="tk-body">' + patronSvg(c.av) + '<div><b>' + esc((Game.recipe(c.dish) || { name: '' }).name) + '</b><span class="tk-price">' + c.price + ' ' + U + '</span>' + (c.seat < 0 ? '<span class="tk-note">mang đi</span>' : '') + (c.fav ? '<span class="tk-note fav">món yêu thích ♥</span>' : '') + (c.up ? '<span class="tk-note up">lên mức "' + esc(c.up) + '"</span>' : '') + '</div></div></div>'
+    : '<div class="ticket void"><div class="tk-head">' + (c.name ? esc(c.name).toUpperCase() + ' · HỦY' : 'ORDER HỦY') + '</div><div class="tk-body">' + patronSvg(c.av) + '<div><span class="tk-note">' + esc(c.why) + '</span></div></div><span class="stamp-void">BỎ VỀ</span></div>').join('') + '</div>';
 }
 function panelSim() {
   const sim = S.sim, pct = Math.round(sim.step / CONFIG.service.steps * 100);

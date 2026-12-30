@@ -606,3 +606,11 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 /* nút âm thanh */
 .sndbtn { cursor: pointer; font: inherit; }
 .sndbtn:hover { filter: brightness(1.15); }
+
+/* độ thân thiết */
+.ticket.vip .tk-head { background: #8a5a14; box-shadow: inset 0 -2px 0 #e9ae3c; }
+.tk-note.fav { color: #b3261e; font-weight: 700; } .tk-note.up { color: #1c6b3f; font-weight: 700; }
+.bondbar { display: grid; gap: 4px; } .bondbar .bar { height: 12px; border: 1px solid var(--line); border-radius: 7px; background: rgba(0,0,0,.12); overflow: hidden; }
+.bondbar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #d9442c, #ff9a5c); transition: width .4s; }
+.bondnote { margin: 4px 0; } .bondnote.lock { opacity: .55; }
+.bondform { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; } .bondlv { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }

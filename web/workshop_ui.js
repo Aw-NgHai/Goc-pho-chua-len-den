@@ -49,10 +49,10 @@ function recipeForm(f) {
 let gKey = 0;
 const nextKey = () => 'k' + (++gKey);
 function guestFormFrom(g) {
-  return { type: 'guest', isNew: false, d: { id: g.id, file: g.file || '', name: g.name, alias: g.alias || '', age: g.age || '', job: g.job || '', traits: g.traits || '', fav: g.fav || '',
+  return { type: 'guest', isNew: false, d: { id: g.id, file: g.file || '', name: g.name, alias: g.alias || '', age: g.age || '', job: g.job || '', traits: g.traits || '', fav: g.fav || '', notes: Object.assign({}, g.notes || {}), gifts: JSON.parse(JSON.stringify(g.gifts || {})),
     intro: Workshop.desc('guest:' + g.id, defaultDesc('guest:' + g.id)), exprs: (g.exprs || []).map(x => ({ id: x.id, name: x.name })) } };
 }
-function newGuestForm() { return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', age: '', job: '', traits: '', fav: '', intro: '', exprs: [] } }; }
+function newGuestForm() { return { type: 'guest', isNew: true, d: { id: Workshop.uid('khach'), name: '', alias: '', age: '', job: '', traits: '', fav: '', notes: {}, gifts: {}, intro: '', exprs: [] } }; }
 const exprSel = (d, attrs, cur) => '<select ' + attrs + '>' + opt('', 'Ảnh mặc định', cur) + d.exprs.map(x => opt(x.id, x.name, cur)).join('') + '</select>';
 const EXPR_QUICK = ['Bình thường', 'Vui', 'Buồn', 'Ngạc nhiên', 'Giận', 'Ngại ngùng'];
 const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
@@ -69,6 +69,19 @@ function exprBlock(d) {
   return '<h3>Biểu cảm của khách</h3><p class="empty2">Mỗi biểu cảm là một ảnh. Sau đó chọn biểu cảm cho từng câu khách nói trong tab Sự kiện. Câu nào để "Ảnh mặc định" thì dùng ảnh khách ở trên.</p>'
     + rows + '<div class="row">' + quick + '<input type="text" id="exprname" placeholder="Tên biểu cảm khác" maxlength="20"><button class="btn small" data-act="wsexpradd">Thêm</button></div>';
 }
+/* độ thân thiết: mỗi mức có một đoạn mô tả mở trong Sổ tay và (tùy chọn) quà khách tặng khi đạt mức */
+function bondBlock(d) {
+  const lv = CONFIG.bond.levels, b = CONFIG.bond;
+  return '<div class="bondform"><b>Độ thân thiết</b><p class="empty2">Khách đã gặp sẽ ghé tiệm theo thời gian. Mỗi lần ghé +' + b.visit + ' điểm, gọi đúng món yêu thích +' + b.fav + ' điểm nữa. Mốc điểm: '
+    + lv.slice(1).map(l => l[0] + ' từ ' + l[1]).join(', ') + '. Khi đạt mức, phần mô tả được mở trong Sổ tay và khách tặng quà (nếu bạn đặt). Nguyên liệu tặng mỗi lần ' + b.giftQty + ' phần.</p>'
+    + lv.slice(1).map((l, k) => { const L = k + 1, gf = (d.gifts || {})[L] || {};
+      return '<div class="bondlv"><b>Mức "' + esc(l[0]) + '"</b>'
+        + '<label>Mô tả mở trong Sổ tay (gõ {ten} để chèn tên nhân vật)<textarea rows="2" data-gl="' + L + '" data-glf="note" maxlength="400">' + esc((d.notes || {})[L] || '') + '</textarea></label>'
+        + '<div class="fxrow"><label>Quà: tiền (' + U + ')<input type="number" min="0" data-gl="' + L + '" data-glf="money" value="' + esc(gf.money || '') + '"></label>'
+        + '<label>Quà: dạy món<select data-gl="' + L + '" data-glf="recipe">' + opt('', 'Không', gf.recipe || '') + RECIPES.map(r => opt(r.id, r.name, gf.recipe || '')).join('') + '</select></label>'
+        + '<label>Quà: nguyên liệu<select data-gl="' + L + '" data-glf="item">' + opt('', 'Không', gf.item || '') + ITEMS.map(r => opt(r.id, r.name, gf.item || '')).join('') + '</select></label></div></div>'; }).join('')
+    + '</div>';
+}
 function guestForm(f) {
   const d = f.d;
   return '<section class="panel"><h2>' + (f.isNew ? 'Thêm khách mới' : 'Sửa khách: ' + esc(d.name)) + '</h2><div class="card form">'
@@ -80,6 +93,7 @@ function guestForm(f) {
     + '<label>Giới thiệu ngắn (hiện trong Sổ tay, gõ {ten} để chèn tên nhân vật)<textarea rows="3" data-f="intro" maxlength="600">' + esc(d.intro) + '</textarea></label>'
     + '<label>Tính cách và sở thích<textarea rows="2" data-f="traits" maxlength="200">' + esc(d.traits) + '</textarea></label>'
     + '<label>Món yêu thích<select data-f="fav">' + opt('', 'Chưa chọn', d.fav) + RECIPES.map(r => opt(r.id, r.name, d.fav)).join('') + '</select></label>'
+    + bondBlock(d)
     + '<div><b>Ảnh khách</b>' + pic(imgFor('guest:' + d.id), d.name || 'khách') + '<div class="row">' + upBtn('guest:' + d.id) + '</div></div>'
     + exprBlock(d)
     + '<div class="row"><button class="btn leaf" data-act="wssaveguest">Lưu khách</button><button class="btn ghost" data-act="wscancel">Hủy</button></div>'
@@ -93,6 +107,11 @@ async function saveGuestForm() {
   const g = { id: d.id, name, alias: String(d.alias || '').trim().slice(0, 30), exprs: d.exprs.map(x => ({ id: x.id, name: String(x.name).trim() })) };
   [['age', 40], ['job', 40], ['traits', 200]].forEach(([k, n]) => { const v = String(d[k] || '').trim().slice(0, n); if (v) g[k] = v; });
   if (d.fav && by(RECIPES, d.fav)) g.fav = d.fav;
+  const notes = {}, gifts = {};
+  Object.keys(d.notes || {}).forEach(L => { const v = String(d.notes[L] || '').trim().slice(0, 400); if (v) notes[L] = v; });
+  Object.keys(d.gifts || {}).forEach(L => { const x = d.gifts[L] || {}, o = {}; if (+x.money > 0) o.money = Math.round(+x.money); if (x.recipe && by(RECIPES, x.recipe)) o.recipe = x.recipe; if (x.item && by(ITEMS, x.item)) o.item = x.item; if (Object.keys(o).length) gifts[L] = o; });
+  if (Object.keys(notes).length) g.notes = notes;
+  if (Object.keys(gifts).length) g.gifts = gifts;
   g.file = d.file || Workshop.newGuestFile(g);   // tên file ảnh không dấu, chốt từ lần lưu đầu
   try { await Workshop.setDesc('guest:' + d.id, d.intro); await Workshop.saveGuest(g); UI.form = null; toast('Đã lưu khách ' + name + '.'); }
   catch (e) { toast(e.message || 'Không lưu được.', true); }
@@ -333,6 +352,12 @@ document.addEventListener('change', async e => {
   if (t.dataset.scene) { WS.scene[t.dataset.scene] = t.value; render(); return; }
   if (!UI.form) return;
   const d = UI.form.d;
+  if (t.dataset.gl !== undefined) {
+    const L = t.dataset.gl, k = t.dataset.glf;
+    if (k === 'note') { if (!d.notes) d.notes = {}; d.notes[L] = t.value; }
+    else { if (!d.gifts) d.gifts = {}; if (!d.gifts[L]) d.gifts[L] = {}; d.gifts[L][k] = t.value; }
+    save(); return;
+  }
   if (t.dataset.xn !== undefined) { d.exprs[+t.dataset.xn].name = t.value; save(); return; }
   if (t.dataset.f) {
     const f = t.dataset.f;

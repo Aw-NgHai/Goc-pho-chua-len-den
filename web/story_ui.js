@@ -4,7 +4,7 @@
    Gặp khách cũng là một sự kiện (chọn khách trong sự kiện). Món hoặc nguyên liệu nằm trong phần thưởng sẽ bị KHÓA cho đến khi sự kiện xảy ra. */
 const COND_TYPES = [
   ['day', 'Đã đến ngày'], ['room', 'Đã dọn xong'], ['guest', 'Đã gặp khách'], ['mood', 'Chữa lành đạt'],
-  ['rep', 'Danh tiếng đạt'], ['served', 'Tổng số khách đã phục vụ (mỗi khách mua một phần) đạt'], ['story', 'Đã xảy ra sự kiện']
+  ['bond', 'Độ thân thiết với khách đạt mức'], ['rep', 'Danh tiếng đạt'], ['served', 'Tổng số khách đã phục vụ (mỗi khách mua một phần) đạt'], ['story', 'Đã xảy ra sự kiện']
 ];
 const EV_TIMES = [
   ['any', 'Ngay khi đủ điều kiện'], ['start', 'Đầu ngày, trước khi chuẩn bị'], ['service', 'Giữa lúc phục vụ khách'], ['end', 'Cuối ngày, khi bấm đi ngủ']
@@ -15,7 +15,7 @@ const EV_TIME_NOTE = {
   service: 'Hiện ở giữa buổi phục vụ, tiệm tạm dừng chờ bạn xem xong. Điều kiện phải đúng trước thời điểm đó.',
   end: 'Hiện khi bạn bấm "Đóng cửa hôm nay, đi ngủ", xem xong mới sang ngày mới.'
 };
-const newCond = t => ({ t: t || 'day', v: t === 'room' ? ROOMS[0].id : t === 'guest' ? (GUESTS[0] ? GUESTS[0].id : '') : t === 'story' ? '' : 1, f: '' });
+const newCond = t => ({ t: t || 'day', v: t === 'room' ? ROOMS[0].id : (t === 'guest' || t === 'bond') ? (GUESTS[0] ? GUESTS[0].id : '') : t === 'story' ? '' : 1, f: t === 'bond' ? '1' : '' });
 
 /* các tên "ghi nhớ lựa chọn" có trong một sự kiện, để chọn làm điều kiện cho sự kiện khác */
 function evFlags(e) {
@@ -34,14 +34,14 @@ function storyFormFrom(e) {
     const n = flow.nodes[k];
     return { key: map[k], who: n.who || '', expr: n.expr || '', bg: n.bg || '', text: n.text || '', next: n.next ? map[n.next] || '' : '',
       choices: (n.choices || []).map(c => { const fx = c.fx || {};
-        return { text: c.text || '', next: c.next ? map[c.next] || '' : '', mood: fx.mood || 0, money: fx.money || 0, rep: fx.rep || 0, unlock: fx.unlock || '', flag: fx.flag || '' }; }) };
+        return { text: c.text || '', next: c.next ? map[c.next] || '' : '', mood: fx.mood || 0, money: fx.money || 0, rep: fx.rep || 0, unlock: fx.unlock || '', flag: fx.flag || '', bondG: fx.bondG || '', bondN: fx.bondN || 0 }; }) };
   });
   return { type: 'story', isNew: false, d: { id: e.id, title: e.title, guest: e.guest || '', time: e.time || 'any', when: (e.when || []).map(c => Object.assign({ f: '' }, c)),
     bgs: (e.bgs || []).map(x => ({ id: x.id, name: x.name })), nodes, mem: Object.assign({}, e.memories || {}),
     reward: { recipes: (e.reward && e.reward.recipes || []).slice(), items: (e.reward && e.reward.items || []).slice(), mood: e.reward && e.reward.mood || 0, money: e.reward && e.reward.money || 0 } } };
 }
 const blankNode = who => ({ key: nextKey(), who: who || '', expr: '', bg: '', text: '', next: '', choices: [] });
-const blankChoice = () => ({ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', flag: '' });
+const blankChoice = () => ({ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', flag: '', bondG: '', bondN: 0 });
 const newStoryForm = () => ({ type: 'story', isNew: true, d: { id: Workshop.uid('sk'), title: '', guest: '', time: 'any', when: [newCond('day')], bgs: [], mem: {}, nodes: [blankNode()], reward: { recipes: [], items: [], mood: 0, money: 0 } } });
 
 function condText(c) {
@@ -50,6 +50,7 @@ function condText(c) {
     case 'day': return 'đến ngày ' + c.v;
     case 'room': return 'dọn xong ' + (by(ROOMS, c.v) ? by(ROOMS, c.v).name : c.v);
     case 'guest': return 'gặp ' + (g ? g.name : c.v) + (c.f ? ' (theo một lối kết cụ thể)' : '');
+    case 'bond': return 'thân thiết với ' + (g ? g.name : c.v) + ' đạt mức "' + ((CONFIG.bond.levels[+c.f] || [])[0] || c.f) + '"';
     case 'mood': return 'chữa lành từ ' + c.v;
     case 'rep': return 'danh tiếng từ ' + c.v;
     case 'served': return 'phục vụ tổng ' + c.v + ' khách';
@@ -90,7 +91,9 @@ function condRow(d, c, i) {
   const type = '<select ' + a + ' data-scf="t">' + COND_TYPES.map(([id, n]) => opt(id, n, c.t)).join('') + '</select>';
   let val;
   if (c.t === 'room') val = '<select ' + a + ' data-scf="v">' + ROOMS.map(r => opt(r.id, r.name, c.v)).join('') + '</select>';
-  else if (c.t === 'guest') {
+  else if (c.t === 'bond') {
+    val = '<select ' + a + ' data-scf="v">' + GUESTS.map(x => opt(x.id, x.name, c.v)).join('') + '</select><select ' + a + ' data-scf="f">' + CONFIG.bond.levels.slice(1).map((l, k) => opt(String(k + 1), l[0], String(c.f))).join('') + '</select>';
+  } else if (c.t === 'guest') {
     val = '<select ' + a + ' data-scf="v">' + GUESTS.map(x => opt(x.id, x.name, c.v)).join('') + '</select>';
   } else if (c.t === 'story') {
     const ev = STORY.find(x => x.id === c.v), flags = evFlags(ev);
@@ -128,6 +131,8 @@ function nodeEdit(d, n, i) {
       + '<label>Tiền (' + U + ')<input type="number" data-ec="' + id + '" data-ecf="money" value="' + esc(c.money) + '"></label>'
       + '<label>Danh tiếng<input type="number" data-ec="' + id + '" data-ecf="rep" value="' + esc(c.rep) + '"></label>'
       + '<label>Dạy món<select data-ec="' + id + '" data-ecf="unlock">' + opt('', 'Không dạy món nào', c.unlock) + RECIPES.map(r => opt(r.id, r.name, c.unlock)).join('') + '</select></label></div>'
+      + '<div class="fxrow"><label>Tăng/giảm thân thiết với khách<select data-ec="' + id + '" data-ecf="bondG">' + opt('', 'Không đổi', c.bondG) + GUESTS.map(x => opt(x.id, x.name, c.bondG)).join('') + '</select></label>'
+      + '<label>Số điểm (âm là giảm)<input type="number" data-ec="' + id + '" data-ecf="bondN" value="' + esc(c.bondN) + '"></label></div>'
       + '<label>Ghi nhớ lựa chọn này (tên ngắn, để làm điều kiện cho sự kiện sau, có thể bỏ trống)<input type="text" data-ec="' + id + '" data-ecf="flag" maxlength="30" value="' + esc(c.flag) + '"></label>'
       + '<button class="btn small ghost" data-act="wsevchoicedel" data-i="' + i + '" data-j="' + j + '">Bỏ lựa chọn này</button></div>';
   }).join('');
@@ -190,7 +195,7 @@ async function saveStoryForm() {
   if (!d.when.length) return toast('Cần ít nhất một điều kiện kích hoạt.', true);
   for (const c of d.when) {
     if (['day', 'mood', 'rep', 'served'].includes(c.t) && !(+c.v >= 0 && c.v !== '')) return toast('Điều kiện "' + COND_TYPES.find(x => x[0] === c.t)[1] + '" cần một con số.', true);
-    if (['guest', 'story'].includes(c.t) && !c.v) return toast('Hãy chọn ' + (c.t === 'guest' ? 'khách' : 'sự kiện') + ' cho điều kiện.', true);
+    if (['guest', 'story', 'bond'].includes(c.t) && !c.v) return toast('Hãy chọn ' + (c.t === 'story' ? 'sự kiện' : 'khách') + ' cho điều kiện.', true);
   }
   if (d.bgs.some(x => !String(x.name || '').trim())) return toast('Có ảnh nền chưa có tên.', true);
   const remap = {}; d.nodes.forEach((n, i) => { remap[n.key] = 'n' + (i + 1); });
@@ -209,6 +214,7 @@ async function saveStoryForm() {
       const fx = {};
       if (+c.mood) fx.mood = Math.round(+c.mood); if (+c.money) fx.money = Math.round(+c.money); if (+c.rep) fx.rep = Math.round(+c.rep);
       if (c.unlock) fx.unlock = c.unlock;
+      if (c.bondG && +c.bondN) { fx.bondG = c.bondG; fx.bondN = Math.round(+c.bondN); }
       const fl = String(c.flag || '').trim(); if (fl) fx.flag = fl;
       if (Object.keys(fx).length) ch.fx = fx;
       o.choices.push(ch);
@@ -228,7 +234,7 @@ async function saveStoryForm() {
   if (stuck) return toast('Câu số ' + stuck.slice(1) + ' không dẫn được tới lối kết thúc. Hãy cho một lựa chọn hoặc nút tiếp tục "Kết thúc sự kiện".', true);
   const rw = { recipes: d.reward.recipes.slice(), items: d.reward.items.slice() };
   if (+d.reward.mood) rw.mood = Math.round(+d.reward.mood); if (+d.reward.money) rw.money = Math.round(+d.reward.money);
-  const when = d.when.map(c => { const o = { t: c.t, v: ['room', 'guest', 'story'].includes(c.t) ? c.v : Math.round(+c.v) }; if (c.t === 'story' && c.f) o.f = c.f; return o; });
+  const when = d.when.map(c => { const o = { t: c.t, v: ['room', 'guest', 'story', 'bond'].includes(c.t) ? c.v : Math.round(+c.v) }; if (c.t === 'story' && c.f) o.f = c.f; if (c.t === 'bond') o.f = Math.max(1, Math.round(+c.f) || 1); return o; });
   const ev = { id: d.id, title, time: d.time || 'any', when, reward: rw, bgs: d.bgs.map(x => ({ id: x.id, name: String(x.name).trim() })), start: 'n1', nodes };
   const mm = {}; formEndings(d).forEach(x => { const t = String((d.mem || {})[x.key] || '').trim(); if (t) mm[x.key] = t; });
   if (Object.keys(mm).length) ev.memories = mm;
