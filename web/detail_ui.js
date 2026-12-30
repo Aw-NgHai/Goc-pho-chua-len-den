@@ -83,15 +83,20 @@ function detailPlot(i) {
       + (c.seasons.includes(se.id) ? '<button class="btn small" data-act="plant" data-plot="' + i + '" data-id="' + c.id + '">Trồng</button>' : 'không hợp mùa ' + se.name) + '</td></tr>').join('');
     return '<h2>Luống ' + (i + 1) + '</h2><p class="lead2">Đang trống. Mùa ' + se.name + ': ' + esc(se.note) + '</p><table class="info need">' + opts + '</table>' + dClose;
   }
-  const c = by(CROPS, p.crop);
-  return '<h2>Luống ' + (i + 1) + ': ' + esc(c.name) + '</h2>' + dPic(imgFor('item:' + c.id), c.name)
-    + '<table class="info">' + dRow('Tình trạng', p.left > 0 ? 'Còn ' + p.left + ' ngày nữa chín' : 'Đã chín') + dRow('Thu được', c.yield) + dRow('Trồng được vào', c.seasons.map(s => by(SEASONS, s).name).join(', ')) + '</table>'
+  const c = by(CROPS, p.crop), st = cropStage(p, c), ratio = p.age ? Math.round((p.wd || 0) / p.age * 100) : 100;
+  const stages = [0, 1, 2, 3].map(k => { const im = imgFor(cropSlot(c.id, k)); return '<div class="stg' + (k === st ? ' cur' : '') + '">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<div class="ph mini">' + (k + 1) + '</div>') + '<span>' + CARE.stages[k] + '</span></div>'; }).join('');
+  return '<h2>Luống ' + (i + 1) + ': ' + esc(c.name) + '</h2><div class="stages">' + stages + '</div>'
+    + '<table class="info">' + dRow('Tình trạng', (p.left > 0 ? 'Còn ' + p.left + ' ngày nữa chín' : 'Đã chín') + ', ' + CARE.stages[st].toLowerCase()) + dRow('Thu được', c.yield) + dRow('Trồng được vào', c.seasons.map(s => by(SEASONS, s).name).join(', '))
+    + dRow('Mùa hợp nhất', (c.best || []).length ? c.best.map(s => by(SEASONS, s).name).join(', ') : 'không có')
+    + dRow('Đã tưới', p.age ? ratio + '% số ngày' : 'chưa tính ngày nào') + dRow('Bón phân', p.fert ? 'Rồi' : 'Chưa') + '</table>'
+    + (p.left > 0 ? '<div class="row">' + (p.wet ? '<span class="tag ok">Hôm nay đã tưới</span>' : '<button class="btn" data-act="water" data-plot="' + i + '">Tưới nước</button>') + (p.fert ? '' : '<button class="btn ghost" data-act="fert" data-plot="' + i + '">Bón phân (' + CARE.fertCost + ' ' + U + ')</button>') + '</div>' : '')
     + (p.left === 0 ? '<button class="btn leaf big" data-act="harvest" data-plot="' + i + '">Thu hoạch</button>' : '') + dClose;
 }
 
 function detailCoop() {
   if (!Game.roomDone(S, 'san')) return '<h2>Chuồng gà</h2><p>Dọn xong Sân vườn để dùng.</p>' + dClose;
-  return '<h2>Chuồng gà</h2><table class="info">' + dRow('Hôm nay', S.coopFed ? 'Đã cho ăn' : 'Chưa cho ăn') + dRow('Chi phí', COOP.feedCost + ' ' + U) + dRow('Nhận được', COOP.eggs + ' quả trứng vào sáng mai') + dRow('Trứng đang có', Game.have(S, 'trung')) + '</table>'
+  return '<h2>Chuồng gà</h2><table class="info">' + dRow('Hôm nay', S.coopFed ? 'Đã cho ăn' : 'Chưa cho ăn') + dRow('Chi phí', COOP.feedCost + ' ' + U) + dRow('Nhận được', COOP.eggs + ' quả trứng vào sáng mai') + dRow('Trứng đang có', Game.have(S, 'trung')) + dRow('Chuồng', (S.coopClean ? 'Đã dọn hôm nay' : 'Chưa dọn') + (S.coopStreak ? ', sạch ' + S.coopStreak + ' ngày liền' : '')) + dRow('Chất lượng trứng', 'Chuồng dọn hôm nay: ngon. Dọn ' + COOP.streak + ' ngày liền: tuyệt hảo.') + '</table>'
+    + (S.coopClean ? '' : '<button class="btn ghost big" data-act="cleancoop">Dọn chuồng</button>')
     + (S.coopFed ? '' : '<button class="btn big" data-act="feed">Cho gà ăn (' + COOP.feedCost + ' ' + U + ')</button>') + dClose;
 }
 

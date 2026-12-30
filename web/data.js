@@ -95,12 +95,14 @@ const WARE_PRICE = 12;   // giá thêm 1 bộ chén bát
 const START_INV = { gao_nep: 4, hanh_la: 2, trung: 2, banh_trang: 2, bun: 2, rau_thom: 1, tom: 1, nuoc_rua_chen: 3, nuoc_lau: 2 };
 
 const CROPS = [
-  { id: 'cai_thia', name: 'Cải thìa', seasons: ['xuan', 'thu', 'dong'],       days: 3, yield: 2, seed: 3 },
-  { id: 'hanh_la',  name: 'Hành lá',  seasons: ['xuan', 'ha', 'thu', 'dong'], days: 2, yield: 3, seed: 2 },
-  { id: 'rau_thom', name: 'Rau thơm', seasons: ['xuan', 'ha', 'thu'],         days: 2, yield: 2, seed: 3 }
+  { id: 'cai_thia', name: 'Cải thìa', seasons: ['xuan', 'thu', 'dong'],       days: 3, yield: 2, seed: 3, best: ['dong'] },
+  { id: 'hanh_la',  name: 'Hành lá',  seasons: ['xuan', 'ha', 'thu', 'dong'], days: 2, yield: 3, seed: 2, best: ['xuan'] },
+  { id: 'rau_thom', name: 'Rau thơm', seasons: ['xuan', 'ha', 'thu'],         days: 2, yield: 2, seed: 3, best: ['ha'] }
 ];
 
-const COOP = { feedCost: 2, eggs: 2 };
+const COOP = { feedCost: 2, eggs: 2, streak: 3 };
+/* chăm sóc: tưới nước, bón phân, mùa hợp; chất lượng 0 thường, 1 ngon, 2 tuyệt hảo; mỗi bậc cộng % giá món */
+const CARE = { fertCost: 3, priceUp: 15, tiers: ['Thường', 'Ngon', 'Tuyệt hảo'], stages: ['Hạt', 'Nảy mầm', 'Đang lớn', 'Chín'] };
 const POND_DESC = 'Cái ao sau nhà, nước phẳng và có tôm cá. Ngồi thả cần là cách nghỉ ngơi bà hay dùng.';
 
 /* trọng số khi câu cá theo mùa */

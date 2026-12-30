@@ -13,10 +13,11 @@ function stockMissing() {
   return Game.menu(S).map(r => ({ r, miss: Object.keys(r.needs).map(k => ({ id: k, lack: Math.max(0, r.needs[k] - Game.have(S, k)) })).filter(x => x.lack > 0) }));
 }
 
+const qTag = id => { const q = Game.qOf(S, id); return q[0] + q[1] ? '<span class="tag in">' + (q[1] ? q[1] + ' tuyệt hảo' : '') + (q[1] && q[0] ? ', ' : '') + (q[0] ? q[0] + ' ngon' : '') + '</span>' : ''; };
 const stockTile = i => {
   const have = Game.have(S, i.id), u = imgFor('item:' + i.id), q = wsNorm(i.name + ' ' + i.id);
   return '<div class="stile click' + (have ? '' : ' zero') + '" data-q="' + esc(q) + '" data-have="' + (have > 0 ? 1 : 0) + '" data-act="detail" data-kind="item" data-id="' + i.id + '" tabindex="0">'
-    + (u ? '<img src="' + esc(u) + '" alt="">' : '<div class="ph mini">' + esc(i.name.charAt(0)) + '</div>') + '<b>' + esc(i.name) + '</b><span class="tag ' + (have ? 'ok' : 'no') + '">có ' + have + '</span></div>';
+    + (u ? '<img src="' + esc(u) + '" alt="">' : '<div class="ph mini">' + esc(i.name.charAt(0)) + '</div>') + '<b>' + esc(i.name) + '</b><span class="tag ' + (have ? 'ok' : 'no') + '">có ' + have + '</span>' + qTag(i.id) + '</div>';
 };
 const stockOpen = (key, def) => (UI.jopen[key] === undefined ? def : UI.jopen[key]);
 

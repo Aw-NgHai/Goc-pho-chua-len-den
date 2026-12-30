@@ -197,6 +197,8 @@ function panelHouse() {
     + '</div></div></section>';
 }
 
+const cropSlot = (id, st) => st >= 3 ? 'item:' + id : 'item:' + id + '__n' + st;
+const cropStage = (p, c) => { if (p.left <= 0) return 3; const prog = (c.days - p.left) / c.days; return prog <= 0 ? 0 : prog < 0.6 ? 1 : 2; };
 function panelFarm() {
   const se = seasonOf();
   const plots = S.plots.map((p, i) => {
@@ -206,18 +208,27 @@ function panelFarm() {
         ? '<button class="btn small" data-act="plant" data-plot="' + i + '" data-id="' + c.id + '">' + c.name + ' · ' + c.seed + ' ' + U + '</button>' : '').join('');
       return '<div class="card plot click" data-act="detail" data-kind="plot" data-id="' + i + '"><h3>Luống ' + (i + 1) + '</h3><p>Đang trống. Trồng gì đây?</p><div class="row">' + opts + '</div></div>';
     }
-    const c = by(CROPS, p.crop);
+    const c = by(CROPS, p.crop), st = cropStage(p, c), img = imgFor(cropSlot(c.id, st));
+    const dots = [0, 1, 2, 3].map(k => '<i class="' + (k <= st ? 'on' : '') + '"></i>').join('');
     return '<div class="card plot click" data-act="detail" data-kind="plot" data-id="' + i + '"><h3>Luống ' + (i + 1) + ': ' + c.name + '</h3>'
-      + (p.left > 0 ? '<span class="tag in">Còn ' + p.left + ' ngày</span>' : '<span class="tag ok">Đã chín, +' + c.yield + '</span>')
+      + (img ? '<img class="stage-img" src="' + esc(img) + '" alt="">' : '')
+      + '<div class="stage"><span class="dots">' + dots + '</span> ' + CARE.stages[st] + '</div>'
+      + (p.left > 0 ? '<span class="tag in">Còn ' + p.left + ' ngày</span> ' + (p.wet ? '<span class="tag ok">Đã tưới</span>' : '<span class="tag no">Chưa tưới</span>') + (p.fert ? ' <span class="tag ok">Đã bón</span>' : '')
+        : '<span class="tag ok">Đã chín, +' + c.yield + '</span>')
+      + (p.left > 0 ? '<div class="row">' + (p.wet ? '' : '<button class="btn small" data-act="water" data-plot="' + i + '">Tưới</button>') + (p.fert ? '' : '<button class="btn small ghost" data-act="fert" data-plot="' + i + '">Bón phân · ' + CARE.fertCost + ' ' + U + '</button>') + '</div>' : '')
       + (p.left === 0 ? '<button class="btn leaf" data-act="harvest" data-plot="' + i + '">Thu hoạch</button>' : '') + '</div>';
   }).join('');
   const coop = !Game.roomDone(S, 'san')
     ? '<div class="card locked"><h3>Chuồng gà</h3><p>Dọn xong Sân vườn để dùng.</p></div>'
-    : '<div class="card click" data-act="detail" data-kind="coop" data-id="coop"><h3>Chuồng gà</h3><p>Cho ăn hôm nay, sáng mai nhận ' + COOP.eggs + ' quả trứng.</p>'
+    : '<div class="card click" data-act="detail" data-kind="coop" data-id="coop"><h3>Chuồng gà</h3><p>Cho ăn hôm nay, sáng mai nhận ' + COOP.eggs + ' quả trứng. Chuồng sạch thì trứng ngon hơn.</p>'
       + (S.coopFed ? '<span class="tag ok">Hôm nay đã cho ăn</span>'
-        : '<div class="row"><span class="tag">' + COOP.feedCost + ' ' + U + '</span></div><button class="btn" data-act="feed">Cho gà ăn</button>') + '</div>';
+        : '<div class="row"><span class="tag">' + COOP.feedCost + ' ' + U + '</span></div><button class="btn" data-act="feed">Cho gà ăn</button>')
+      + (S.coopClean ? ' <span class="tag ok">Chuồng đã dọn</span>' : '<button class="btn small ghost" data-act="cleancoop">Dọn chuồng</button>')
+      + ((S.coopStreak || 0) ? ' <span class="tag">Sạch ' + S.coopStreak + ' ngày liền</span>' : '') + '</div>';
+  const needWater = S.plots.some(p => p && p.left > 0 && !p.wet) && Game.roomDone(S, 'san') && S.phase === 0;
   return '<section class="panel"><h2>Vườn và chuồng</h2>'
-    + '<p class="lead">Mùa ' + se.name + ': ' + se.note + ' Mỗi loại rau chỉ trồng được vào mùa phù hợp. Ngày mưa, rau lớn nhanh hơn.</p>'
+    + '<p class="lead">Mùa ' + se.name + ': ' + se.note + ' Mỗi loại rau chỉ trồng được vào mùa phù hợp. Rau phải được tưới mỗi ngày mới lớn (ngày mưa tự được tưới và lớn nhanh hơn). Chăm kỹ, bón phân và trồng đúng mùa thì rau ngon hơn, bán được giá hơn.</p>'
+    + (needWater ? '<div class="row"><button class="btn leaf" data-act="water" data-plot="all">Tưới tất cả</button></div>' : '')
     + prepOnly() + '<div class="grid">' + plots + coop + '</div></section>';
 }
 
@@ -533,6 +544,9 @@ const handlers = {
   wash: () => tutResult('wash', Game.wash(S)),
   plant: d => tutResult('plant', Game.plant(S, +d.plot, d.id)),
   harvest: d => result(Game.harvest(S, +d.plot)),
+  water: d => result(Game.water(S, d.plot === 'all' ? 'all' : +d.plot)),
+  fert: d => result(Game.fertilize(S, +d.plot)),
+  cleancoop: () => result(Game.cleanCoop(S)),
   buyup: d => result(Game.buyUpgrade(S, d.id)),
   feed: () => result(Game.feedCoop(S)),
   fish: () => result(Game.fish(S)),

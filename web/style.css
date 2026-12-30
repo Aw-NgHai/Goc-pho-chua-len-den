@@ -631,3 +631,15 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 /* thành tựu */
 .ach-card.own { opacity: .85; } .ach-card .bondbar .bar i { background: linear-gradient(90deg, #2a9d6a, #62d59a); }
 .grid > .ach-card::before { content: none !important; }
+
+/* ===== CHĂM SÓC VƯỜN (tính năng 6) ===== */
+.stage-img { width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 4px 0; }
+.stage { font-size: .85rem; margin: 2px 0 6px; display: flex; align-items: center; gap: 6px; }
+.stage .dots { display: inline-flex; gap: 3px; }
+.stage .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(0,0,0,.2); border: 1px solid rgba(0,0,0,.25); }
+.stage .dots i.on { background: #4f9a3a; border-color: #2f6b22; }
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+.stg { text-align: center; font-size: .8rem; opacity: .6; }
+.stg.cur { opacity: 1; font-weight: 700; }
+.stg img, .stg .ph { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; border: 2px solid transparent; }
+.stg.cur img, .stg.cur .ph { border-color: #4f9a3a; }

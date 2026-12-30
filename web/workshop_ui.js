@@ -134,6 +134,7 @@ function itemForm(f) {
     + '<label>Lấy từ đâu<select data-f="kind">' + opt('market', 'Mua ở siêu thị (có ngay)', d.kind) + opt('online', 'Đặt online (giao sau ' + CONFIG.onlineDelayDays + ' ngày)', d.kind) + opt('garden', 'Tự trồng ở vườn', d.kind) + '</select></label>'
     + kindFields
     + '<div><b>Ảnh nguyên liệu</b>' + pic(imgFor('item:' + d.id), d.name || 'nguyên liệu') + '<div class="row">' + upBtn('item:' + d.id, 256) + '</div></div>'
+    + (d.kind === 'garden' ? '<div><b>Ảnh các giai đoạn cây</b><p class="empty2">Ảnh nguyên liệu ở trên là giai đoạn Chín. Thêm 3 ảnh còn lại (tùy chọn).</p><div class="row">' + CARE.stages.slice(0, 3).map((nm, k) => '<div>' + pic(imgFor('item:' + d.id + '__n' + k), nm) + '<div class="empty2">' + nm + '</div>' + upBtn('item:' + d.id + '__n' + k, 256) + '</div>').join('') + '</div></div>' : '')
     + '<div class="row"><button class="btn leaf" data-act="wssaveitem">Lưu nguyên liệu</button><button class="btn ghost" data-act="wscancel">Hủy</button></div>'
     + '</div></section>';
 }

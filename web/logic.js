@@ -189,7 +189,7 @@ const Game = (() => {
       v: 2, day: 1, phase: 0, money: CONFIG.startMoney, mood: CONFIG.startMood, rep: 0,
       hygiene: CONFIG.startHygiene, ware: { total: CONFIG.startWare, dirty: 0 },
       inv: Object.assign({}, START_INV), portions: {}, rooms: {},
-      plots: Array(CONFIG.plots).fill(null), coopFed: false, fishToday: 0, restedToday: false,
+      plots: Array(CONFIG.plots).fill(null), coopFed: false, coopClean: false, coopStreak: 0, q: {}, pq: {}, fishToday: 0, restedToday: false,
       orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {}, up: {}, tut: {}, cnt: {}, ach: {}, goalDone: {}, sbase: null,
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
@@ -205,6 +205,19 @@ const Game = (() => {
 
   const roomDone = (s, id) => (s.rooms[id] || 0) >= room(id).steps;
   const have = (s, id) => s.inv[id] || 0;
+  /* chất lượng nguyên liệu: s.q[id] = [số đơn vị ngon, số đơn vị tuyệt hảo] nằm trong tổng s.inv[id] */
+  const qOf = (s, id) => { const q = (s.q && s.q[id]) || [0, 0]; return [Math.min(q[0] || 0, have(s, id)), q[1] || 0]; };
+  function addQ(s, id, n, tier) {
+    s.inv[id] = have(s, id) + n;
+    if (tier > 0) { if (!s.q) s.q = {}; const q = s.q[id] || (s.q[id] = [0, 0]); q[tier - 1] += n; }
+  }
+  function takeQ(s, id, n) {   // lấy bậc cao trước; trả về tổng điểm bậc
+    if (!s.q) s.q = {}; const q = s.q[id] || (s.q[id] = [0, 0]); let pts = 0, left = n;
+    const t2 = Math.min(q[1], left); q[1] -= t2; left -= t2; pts += t2 * 2;
+    const t1 = Math.min(q[0], left); q[0] -= t1; left -= t1; pts += t1;
+    s.inv[id] = have(s, id) - n; return pts;
+  }
+  function trimQ(s, id) { const q = s.q && s.q[id]; if (!q) return; let h = have(s, id); q[1] = Math.min(q[1], h); h -= q[1]; q[0] = Math.min(q[0], h); }
   const cleanWare = s => s.ware.total - s.ware.dirty;
   const nm = s => s.name || DEFAULT_NAME;
   const log = (s, m) => { s.log.push(m); if (s.log.length > 40) s.log.shift(); s.journal.push({ d: s.day, t: m }); if (s.journal.length > 4000) s.journal.splice(0, s.journal.length - 4000); };
@@ -241,6 +254,8 @@ const Game = (() => {
     if (!s.bond) s.bond = {};
     if (!s.up) s.up = {};
     if (!s.bondGot) s.bondGot = {};
+    if (!s.q) s.q = {};
+    if (!s.pq) s.pq = {};
     /* khách cũ đã gặp -> sự kiện tương ứng coi như đã xảy ra */
     Object.keys(s.guestsDone || {}).forEach(g => {
       const id = 'sk_' + g;
@@ -326,23 +341,50 @@ const Game = (() => {
     if (s.plots[plot]) return fail('Luống này đang có cây.');
     if (!c.seasons.includes(season(s).id)) return fail(c.name + ' không trồng được vào mùa ' + season(s).name + '.');
     if (s.money < c.seed) return fail('Không đủ tiền mua hạt.');
-    s.money -= c.seed; s.today.spent += c.seed; s.plots[plot] = { crop: cropId, left: c.days };
+    s.money -= c.seed; s.today.spent += c.seed; s.plots[plot] = { crop: cropId, left: c.days, wet: false, fert: false, wd: 0, age: 0 };
     const m = 'Gieo ' + c.name + ' (chín sau ' + c.days + ' ngày).'; log(s, m); return ok(m);
+  }
+  function cropTier(s, p, c) {
+    const ratio = p.age ? (p.wd || 0) / p.age : 1;
+    const sc = (ratio >= 1 ? 2 : ratio >= 0.6 ? 1 : 0) + (p.fert ? 1 : 0) + ((c.best || []).includes(season(s).id) ? 1 : 0);
+    return sc >= 4 ? 2 : sc >= 2 ? 1 : 0;
   }
   function harvest(s, plot) {
     const p = s.plots[plot]; if (!p) return fail('Luống trống.');
     if (p.left > 0) return fail('Chưa chín, còn ' + p.left + ' ngày.');
     const g = guard(s, [0]); if (g) return g;
-    const c = by(CROPS, p.crop);
-    s.inv[p.crop] = have(s, p.crop) + c.yield; s.plots[plot] = null; gain(s, 1);
-    const m = 'Thu hoạch ' + c.yield + ' ' + c.name + '.'; log(s, m); return ok(m);
+    const c = by(CROPS, p.crop), tier = cropTier(s, p, c);
+    addQ(s, p.crop, c.yield, tier); s.plots[plot] = null; gain(s, 1);
+    const m = 'Thu hoạch ' + c.yield + ' ' + c.name + (tier ? ' (' + CARE.tiers[tier].toLowerCase() + ')' : '') + '.'; log(s, m); return ok(m);
+  }
+  function water(s, plot) {
+    const g = guard(s, [0], 'san'); if (g) return g;
+    const list = plot === 'all' ? s.plots.map((p, i) => i) : [plot], done = [];
+    list.forEach(i => { const p = s.plots[i]; if (p && p.left > 0 && !p.wet) { p.wet = true; done.push(i); } });
+    if (!done.length) return fail(plot === 'all' ? 'Không có luống nào cần tưới.' : 'Luống này không cần tưới.');
+    const m = 'Tưới nước ' + done.length + ' luống.'; log(s, m); return ok(m);
+  }
+  function fertilize(s, plot) {
+    const g = guard(s, [0], 'san'); if (g) return g;
+    const p = s.plots[plot]; if (!p) return fail('Luống trống.');
+    if (p.fert) return fail('Luống này đã bón phân.');
+    if (p.left <= 0) return fail('Cây đã chín, không cần bón nữa.');
+    if (s.money < CARE.fertCost) return fail('Không đủ tiền mua phân.');
+    s.money -= CARE.fertCost; s.today.spent += CARE.fertCost; p.fert = true;
+    const m = 'Bón phân cho luống ' + (plot + 1) + '. Rau sẽ ngon hơn.'; log(s, m); return ok(m);
+  }
+  function cleanCoop(s) {
+    const g = guard(s, [0], 'san'); if (g) return g;
+    if (s.coopClean) return fail('Hôm nay đã dọn chuồng rồi.');
+    s.coopClean = true; gain(s, 1);
+    const m = 'Dọn chuồng gà sạch sẽ.'; log(s, m); return ok(m);
   }
   function feedCoop(s) {
     const g = guard(s, [0], 'san'); if (g) return g;
     if (s.coopFed) return fail('Gà đã ăn rồi, mai sẽ có trứng.');
     if (s.money < COOP.feedCost) return fail('Không đủ tiền mua thóc.');
     s.money -= COOP.feedCost; s.today.spent += COOP.feedCost; s.coopFed = true;
-    const m = 'Cho gà ăn. Sáng mai sẽ có ' + COOP.eggs + ' quả trứng.'; log(s, m); return ok(m);
+    const m = 'Cho gà ăn. Sáng mai sẽ có ' + COOP.eggs + ' quả trứng' + (s.coopClean ? ' (chuồng sạch nên trứng ngon hơn)' : '') + '.'; log(s, m); return ok(m);
   }
 
   function fish(s) {
@@ -354,7 +396,7 @@ const Game = (() => {
     for (const k of ['tom', 'ca', 'none']) { if (roll < w[k]) { pick = k; break; } roll -= w[k]; }
     if (pick === 'none') { const m = 'Ngồi bên ao một lúc, cá không cắn câu.'; gain(s, 1); log(s, m); return ok(m); }
     const n = 1 + (Math.random() < 0.3 ? 1 : 0);
-    s.inv[pick] = have(s, pick) + n; gain(s, 1);
+    addQ(s, pick, n, 0); gain(s, 1);
     const m = 'Câu được ' + n + ' ' + item(pick).name + '.'; log(s, m); return ok(m);
   }
 
@@ -385,7 +427,7 @@ const Game = (() => {
   function sell(s, id) {
     const it = item(id);
     if (!it.sell || have(s, id) < 1) return fail('Không có gì để bán.');
-    s.inv[id] -= 1; s.money += it.sell; s.today.sales += it.sell;
+    s.inv[id] -= 1; trimQ(s, id); s.money += it.sell; s.today.sales += it.sell;
     const m = 'Bán 1 ' + it.name + ' được ' + it.sell + ' ' + CONFIG.unit + '.'; log(s, m); return ok(m);
   }
 
@@ -399,9 +441,10 @@ const Game = (() => {
     if (!s.known.includes(id)) return fail('Chưa học món này.');
     if (!r.seasons.includes(season(s).id)) return fail(r.name + ' không có trong thực đơn mùa ' + season(s).name + '.');
     if (!canCook(s, id)) return fail('Thiếu nguyên liệu.');
-    for (const k in r.needs) s.inv[k] -= r.needs[k];
-    s.portions[id] = (s.portions[id] || 0) + PORTIONS_PER_BATCH; gain(s, 1);
-    const m = 'Nấu xong ' + PORTIONS_PER_BATCH + ' phần ' + r.name + ' (dùng ' + Object.keys(r.needs).map(k => r.needs[k] + ' ' + item(k).name.toLowerCase()).join(', ') + ').'; log(s, m); return ok(m);
+    let pts = 0, units = 0; for (const k in r.needs) { pts += takeQ(s, k, r.needs[k]); units += r.needs[k]; }
+    const avg = units ? pts / units : 0; if (!s.pq) s.pq = {};
+    s.portions[id] = (s.portions[id] || 0) + PORTIONS_PER_BATCH; s.pq[id] = (s.pq[id] || 0) + avg * PORTIONS_PER_BATCH; gain(s, 1);
+    const m = 'Nấu xong ' + PORTIONS_PER_BATCH + ' phần ' + r.name + (avg >= 1.5 ? ' tuyệt hảo' : avg >= 0.5 ? ' ngon hơn thường' : '') + ' (dùng ' + Object.keys(r.needs).map(k => r.needs[k] + ' ' + item(k).name.toLowerCase()).join(', ') + ').'; log(s, m); return ok(m);
   }
 
   /* ===== SIMULATION PHỤC VỤ ===== */
@@ -456,7 +499,8 @@ const Game = (() => {
         if (Math.random() < 0.5) { const alt = pickW(avail); sim.events.push({ t, k: 'info', text: 'Hết ' + want.name + ', khách đổi sang ' + alt.name + '.' }); want = alt; }
         else { leave(s, sim, t, who, 'muốn ' + want.name + ' nhưng đã hết, bỏ về.', nm); return; }
       }
-      const uf = upFx(s), pr = Math.round(want.price * (1 + uf.price / 100));
+      const uf = upFx(s), pcs = s.portions[want.id] || 1, qa = s.pq ? (s.pq[want.id] || 0) / pcs : 0, pr = Math.round(want.price * (1 + uf.price / 100) * (1 + qa * CARE.priceUp / 100));
+      if (s.pq) s.pq[want.id] = Math.max(0, (s.pq[want.id] || 0) - qa);
       s.portions[want.id] -= 1; s.ware.dirty += 1;
       s.money += pr; bump(s, 'income', pr); sim.income += pr; sim.served += 1; s.served = (s.served || 0) + 1;
       s.today.served += 1; s.today.income += pr; s.today.sold[want.id] = (s.today.sold[want.id] || 0) + 1;
@@ -505,13 +549,24 @@ const Game = (() => {
     const umood = upFx(s).mood; if (umood) { gain(s, umood); notes.push('Quán được chăm chút, chữa lành +' + umood + '.'); }
     const waste = Object.values(s.portions).reduce((a, b) => a + b, 0);
     if (waste) notes.push('Còn ' + waste + ' phần chưa bán, để qua đêm không giữ được nên phải bỏ.');
-    s.portions = {};
-    const rain = weatherInfo(s.weather).rain;
-    s.plots.forEach(p => { if (p && p.left > 0) p.left = Math.max(0, p.left - (rain ? 2 : 1)); });
-    if (rain && s.plots.some(p => p)) notes.push('Mưa tưới vườn, rau lớn nhanh hơn.');
-    if (s.coopFed) { s.inv.trung = have(s, 'trung') + COOP.eggs; notes.push('Gà đẻ ' + COOP.eggs + ' quả trứng.'); s.coopFed = false; }
+    s.portions = {}; s.pq = {};
+    const rain = weatherInfo(s.weather).rain; let dry = 0;
+    s.plots.forEach(p => {
+      if (!p || p.left <= 0) return;
+      p.age = (p.age || 0) + 1;
+      if (p.wet || rain) { p.wd = (p.wd || 0) + 1; p.left = Math.max(0, p.left - (rain ? 2 : 1)); } else dry++;
+      p.wet = false;
+    });
+    if (rain && s.plots.some(p => p && p.age)) notes.push('Mưa tưới vườn, rau lớn nhanh hơn.');
+    if (dry) notes.push(dry + ' luống chưa được tưới nên hôm nay rau không lớn thêm.');
+    s.coopStreak = s.coopClean ? (s.coopStreak || 0) + 1 : 0;
+    if (s.coopFed) {
+      const et = s.coopStreak >= COOP.streak ? 2 : s.coopClean ? 1 : 0;
+      addQ(s, 'trung', COOP.eggs, et); notes.push('Gà đẻ ' + COOP.eggs + ' quả trứng' + (et ? ' (' + CARE.tiers[et].toLowerCase() + ')' : '') + '.'); s.coopFed = false;
+    }
+    s.coopClean = false;
     const arrived = s.orders.filter(o => o.arrive <= s.day + 1);
-    arrived.forEach(o => { s.inv[o.item] = have(s, o.item) + o.n; notes.push('Hàng đặt đã tới: ' + o.n + ' ' + item(o.item).name + '.'); });
+    arrived.forEach(o => { addQ(s, o.item, o.n, 0); notes.push('Hàng đặt đã tới: ' + o.n + ' ' + item(o.item).name + '.'); });
     s.orders = s.orders.filter(o => o.arrive > s.day + 1);
     const before = season(s).id;
     s.day += 1; if (!s.sbase || s.sbase.no !== seasonNo(s.day)) { snapBase(s); notes.push('Sang mùa mới, mục tiêu mùa được làm mới.'); }
@@ -542,7 +597,7 @@ const Game = (() => {
   return { setName, newState, season, seasonForDay, dayInSeason, roomDone, have, cleanWare, menu, canCook, item, recipe, room, weatherInfo,
     demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
     recipeGated, itemLocked, checkStory, finishEvent, beforeSleep, evFlow, yearOf, seasonNo, weekdayOf,
-    cleanRoom, rest, mop, wash, plant: counted('plant', plant), harvest: counted('harvest', harvest), feedCoop, fish: counted('fish', fish), buy, buyBook, sell, cook: counted('cook', cook), checkAch, achVal, achDone, goalActive, snapBase,
+    cleanRoom, rest, mop, wash, plant: counted('plant', plant), harvest: counted('harvest', harvest), water, fertilize, cleanCoop, qOf, feedCoop, fish: counted('fish', fish), buy, buyBook, sell, cook: counted('cook', cook), checkAch, achVal, achDone, goalActive, snapBase,
     upFx, upLocked, buyUpgrade, bondLevel, bondPts, addBond, startService, simStep, finishSim, endDay };
 })();
 if (typeof module !== 'undefined') module.exports = Game;
