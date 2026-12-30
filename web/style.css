@@ -614,3 +614,9 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .bondbar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #d9442c, #ff9a5c); transition: width .4s; }
 .bondnote { margin: 4px 0; } .bondnote.lock { opacity: .55; }
 .bondform { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; } .bondlv { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+
+/* nâng cấp quán */
+.up-card.own { opacity: .8; } .up-card.locked { opacity: .75; } .up-card .need { color: #8f1f16; font-weight: 600; }
+.up-card button[disabled] { cursor: not-allowed; opacity: .6; }
+.grid > .up-card::before { content: none !important; }
+.panel > h3.sec { color: #f3e6c8; text-shadow: 0 1px 2px rgba(0,0,0,.6); margin: 14px 0 6px; font-size: 18px; }

@@ -145,6 +145,25 @@ const GUESTS = [
   { id: 'nguyen_dinh_anh_thi', file: 'nguyen_dinh_anh_thi', name: 'Nguyễn Đình Anh Thi', alias: '', age: '16 tuổi', desc: 'Nguyễn Đình Anh Thi, 16 tuổi, sống gần căn nhà cũ của bà. Cô bé tò mò về người mới dọn về và hay sang xem Ngữ Ninh nấu ăn.', img: null, exprs: [] }
 ];
 
+/* ===== NÂNG CẤP QUÁN =====
+   group: banghe, bep, mattien, trangtri. price: giá (xu). rep: danh tiếng cần có (bỏ trống = không cần). story: mã sự kiện phải xảy ra trước (bỏ trống = không cần).
+   fx: cust = % khách thêm mỗi ngày; price = % giá bán thêm; mood = chữa lành cộng mỗi đêm; ware = số bộ chén bát thêm (một lần khi mua); hyg = % giảm độ bẩn do khách. */
+const UP_GROUPS = [['banghe', 'Bàn ghế'], ['bep', 'Bếp'], ['mattien', 'Bảng hiệu, mặt tiền'], ['trangtri', 'Trang trí']];
+const UPGRADES = [
+  { id: 'dem_coi', name: 'Đệm ngồi bằng cói', group: 'banghe', price: 120, desc: 'Đệm cói đan tay, ngồi êm nên khách ngồi lâu hơn.', fx: { cust: 4 } },
+  { id: 'ban_go', name: 'Bộ bàn gỗ mới', group: 'banghe', price: 300, rep: 10, desc: 'Bàn gỗ chắc, lau chùi dễ, trông ra dáng quán thật.', fx: { cust: 8 } },
+  { id: 'ban_hien', name: 'Bàn nhỏ ngoài hiên', group: 'banghe', price: 500, rep: 25, desc: 'Vài chiếc bàn con ngoài hiên cho người qua đường ghé ngồi.', fx: { cust: 10 } },
+  { id: 'chao_gang', name: 'Chảo gang của bà', group: 'bep', price: 150, desc: 'Chảo gang cũ của bà, nấu món nào cũng đậm vị hơn.', fx: { price: 3 } },
+  { id: 'tu_chen', name: 'Tủ úp chén', group: 'bep', price: 200, desc: 'Tủ gỗ có lưới để úp chén bát cho ráo và sạch.', fx: { ware: 2 } },
+  { id: 'lo_than', name: 'Lò than mới', group: 'bep', price: 400, rep: 15, desc: 'Lò than đượm lửa đều, món nướng và kho ngon hẳn lên.', fx: { price: 5 } },
+  { id: 'bang_hieu', name: 'Bảng hiệu sơn lại', group: 'mattien', price: 180, desc: 'Bảng hiệu được sơn lại tên quán, thấy từ đầu ngõ.', fx: { cust: 5 } },
+  { id: 'mai_hien', name: 'Mái hiên che nắng mưa', group: 'mattien', price: 350, rep: 12, desc: 'Mái hiên mới, khách đứng chờ không sợ nắng mưa.', fx: { cust: 8 } },
+  { id: 'den_long', name: 'Dãy đèn lồng treo hiên', group: 'mattien', price: 450, rep: 20, desc: 'Một dãy đèn lồng đỏ, tối đến cả con ngõ sáng ấm.', fx: { cust: 6, mood: 1 } },
+  { id: 'chau_cay', name: 'Chậu cây trước cửa', group: 'trangtri', price: 90, desc: 'Vài chậu cây xanh đặt trước cửa cho dịu mắt.', fx: { mood: 1 } },
+  { id: 'rem_ren', name: 'Rèm cửa sổ bằng ren', group: 'trangtri', price: 160, desc: 'Rèm ren trắng chắn bụi, quán ít bẩn hơn.', fx: { hyg: 8 } },
+  { id: 'goc_anh', name: 'Góc ảnh của bà', group: 'trangtri', price: 280, desc: 'Khung ảnh cũ của bà treo trên tường, nhìn mà thấy lòng yên.', fx: { mood: 2 } }
+];
+
 const INTRO = [
   'Vân Trạch, mười một giờ đêm. {ten}, 25 tuổi, đặt tờ đơn xin nghỉ lên bàn. Lần đầu sau nhiều tháng, lồng ngực cô nhẹ đi một chút.',
   'Sáng hôm sau, cô lên chuyến xe về Quan Châu (關州), về ngôi nhà cũ của bà đã bỏ trống nhiều năm.',

@@ -168,7 +168,7 @@ function header() {
 }
 
 function tabs() {
-  const list = [['house', 'Nhà'], ['farm', 'Vườn và chuồng'], ['pond', 'Ao câu'], ['market', 'Chợ'], ['stock', 'Kho'], ['kitchen', 'Bếp'], ['shop', 'Tiệm'], ['book', 'Sổ công thức'], ['codex', 'Sổ tay'], ['journal', 'Nhật ký'], ['album', 'Album'], ['workshop', 'Xưởng']];
+  const list = [['house', 'Nhà'], ['farm', 'Vườn và chuồng'], ['pond', 'Ao câu'], ['market', 'Chợ'], ['stock', 'Kho'], ['kitchen', 'Bếp'], ['shop', 'Tiệm'], ['upgrade', 'Nâng cấp'], ['book', 'Sổ công thức'], ['codex', 'Sổ tay'], ['journal', 'Nhật ký'], ['album', 'Album'], ['workshop', 'Xưởng']];
   return '<nav class="tabs" role="tablist">' + list.map(([id, n]) => {
     let tip = '';
     if (id === 'farm' && S.plots.some(p => p && p.left === 0)) tip = '<span class="tip">chín</span>';
@@ -276,6 +276,19 @@ function panelKitchen() {
     + (out.length ? '<p class="lead">Không có trong mùa này: ' + out.map(r => r.name).join(', ') + '.</p>' : '') + '</section>';
 }
 
+function panelUpgrade() {
+  const fx = Game.upFx(S), own = UPGRADES.filter(u => S.up && S.up[u.id]).length;
+  const sum = upFxText({ fx }), card = u => {
+    const has = !!(S.up && S.up[u.id]), why = has ? '' : Game.upLocked(S, u), can = !has && !why && S.money >= u.price;
+    return '<div class="card up-card' + (has ? ' own' : why ? ' locked' : '') + '"><div class="row between"><b>' + esc(u.name) + '</b>' + (has ? '<span class="tag ok">Đã có</span>' : '<span class="chip money">' + u.price + ' ' + U + '</span>') + '</div>'
+      + '<p>' + esc(u.desc || '') + '</p><p class="empty2">' + esc(upFxText(u)) + '</p>'
+      + (has ? '' : why ? '<p class="empty2 need">' + esc(why) + '</p>' : '')
+      + (has ? '' : '<button class="btn ' + (can ? 'leaf' : 'ghost') + '" data-act="buyup" data-id="' + u.id + '"' + (why ? ' disabled' : '') + '>' + (S.money < u.price && !why ? 'Chưa đủ tiền' : 'Mua') + '</button>') + '</div>';
+  };
+  return '<section class="panel"><h2>Nâng cấp quán</h2><p class="lead">Mua đồ cho quán bằng xu. Đã có ' + own + '/' + UPGRADES.length + '. Tác dụng đang có: ' + esc(sum) + '.</p>'
+    + UP_GROUPS.map(g => { const list = UPGRADES.filter(u => u.group === g[0]); return list.length ? '<h3 class="sec">' + esc(g[1]) + '</h3><div class="grid">' + list.map(card).join('') + '</div>' : ''; }).join('')
+    + '</section>';
+}
 function panelShop() {
   if (!Game.roomDone(S, 'tiem')) return '<section class="panel"><h2>Tiệm</h2><div class="card locked"><p>Dọn xong "Gian trước nhà" để mở tiệm.</p></div></section>';
   const menu = Game.menu(S), d = Game.demand(S), cw = Game.cleanWare(S);
@@ -471,7 +484,7 @@ function fxAfterRender() {
 }
 function render() {
   popStory();
-  const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, codex: panelCodex, journal: panelJournal, album: panelAlbum, workshop: panelWorkshop };
+  const panels = { house: panelHouse, farm: panelFarm, pond: panelPond, market: panelMarket, stock: panelStock, kitchen: panelKitchen, shop: panelShop, book: panelBook, upgrade: panelUpgrade, codex: panelCodex, journal: panelJournal, album: panelAlbum, workshop: panelWorkshop };
   document.body.dataset.time = Game.timeOfDay(S);
   const main = S.sim ? panelSim() : panels[UI.tab]();
   $app.innerHTML = header() + sceneHtml() + (S.sim ? '' : tabs()) + '<div class="layout">' + main + side() + '</div>' + modal();
@@ -520,6 +533,7 @@ const handlers = {
   wash: () => result(Game.wash(S)),
   plant: d => result(Game.plant(S, +d.plot, d.id)),
   harvest: d => result(Game.harvest(S, +d.plot)),
+  buyup: d => result(Game.buyUpgrade(S, d.id)),
   feed: () => result(Game.feedCoop(S)),
   fish: () => result(Game.fish(S)),
   buy: d => result(Game.buy(S, d.id)),

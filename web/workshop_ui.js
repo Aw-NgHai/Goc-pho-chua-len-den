@@ -139,8 +139,8 @@ function itemForm(f) {
 }
 
 /* ---------- tab Xưởng: chia mục con + tìm kiếm ---------- */
-const WS_TABS = [['recipe', 'Món ăn'], ['item', 'Nguyên liệu'], ['guest', 'Khách'], ['story', 'Sự kiện'], ['weather', 'Thời tiết'], ['place', 'Địa điểm và mùa'], ['scene', 'Khung cảnh nền'], ['backup', 'Sao lưu']];
-const WS_SEARCHABLE = ['recipe', 'item', 'guest', 'place', 'weather'];
+const WS_TABS = [['recipe', 'Món ăn'], ['item', 'Nguyên liệu'], ['guest', 'Khách'], ['story', 'Sự kiện'], ['weather', 'Thời tiết'], ['upgrade', 'Nâng cấp quán'], ['place', 'Địa điểm và mùa'], ['scene', 'Khung cảnh nền'], ['backup', 'Sao lưu']];
+const WS_SEARCHABLE = ['recipe', 'item', 'guest', 'place', 'weather', 'upgrade'];
 /* bỏ dấu tiếng Việt để gõ "xoi" vẫn tìm ra "Xôi" */
 const wsNorm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
@@ -178,6 +178,7 @@ function wsList() {
   }
   if (t === 'story') return storyList();
   if (t === 'weather') return weatherList();
+  if (t === 'upgrade') return upgradeList();
   if (t === 'guest') {
     const rows = GUESTS.map(g => {
       const builtin = Workshop.isBuiltinGuest(g.id), custom = Workshop.isCustomGuest(g.id);
@@ -243,7 +244,7 @@ async function tidyAll() {
 }
 
 function panelWorkshop() {
-  if (UI.form) return UI.form.type === 'recipe' ? recipeForm(UI.form) : UI.form.type === 'guest' ? guestForm(UI.form) : UI.form.type === 'story' ? storyForm(UI.form) : UI.form.type === 'weather' ? weatherForm(UI.form) : itemForm(UI.form);
+  if (UI.form) return UI.form.type === 'recipe' ? recipeForm(UI.form) : UI.form.type === 'guest' ? guestForm(UI.form) : UI.form.type === 'story' ? storyForm(UI.form) : UI.form.type === 'upgrade' ? upgradeForm(UI.form) : UI.form.type === 'weather' ? weatherForm(UI.form) : itemForm(UI.form);
   const st = Workshop.status();
   const sub = '<div class="subtabs" role="tablist">' + WS_TABS.map(([id, n]) => '<button class="btn small ' + (WS.tab === id ? 'coral' : 'ghost') + '" role="tab" aria-selected="' + (WS.tab === id) + '" data-act="wstab" data-id="' + id + '">' + n + '</button>').join('') + '</div>';
   return '<section class="panel"><h2>Xưởng</h2>'

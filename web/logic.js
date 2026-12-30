@@ -33,6 +33,28 @@ const Game = (() => {
   const evFlow = e => (e && e.nodes && Object.keys(e.nodes).length)
     ? { start: e.nodes[e.start] ? e.start : Object.keys(e.nodes)[0], nodes: e.nodes }
     : { start: 'n1', nodes: { n1: { who: '', text: (e && e.text) || '', choices: [] } } };
+  /* ===== NÂNG CẤP QUÁN ===== */
+  const upFx = s => {
+    const r = { cust: 0, price: 0, mood: 0, ware: 0, hyg: 0 };
+    UPGRADES.forEach(u => { if (s.up && s.up[u.id]) Object.keys(r).forEach(k => { r[k] += +((u.fx || {})[k]) || 0; }); });
+    r.hyg = Math.min(80, r.hyg); return r;
+  };
+  const upLocked = (s, u) => {
+    if (+u.rep > 0 && s.rep < +u.rep) return 'Cần danh tiếng ' + u.rep + ' (hiện ' + s.rep + ').';
+    if (u.story) { const e = by(STORY, u.story); if (!s.storyDone[u.story]) return 'Cần xảy ra sự kiện "' + (e ? e.title : u.story) + '" trước.'; }
+    return '';
+  };
+  function buyUpgrade(s, id) {
+    const u = by(UPGRADES, id); if (!u) return fail('Không có nâng cấp này.');
+    if (!s.up) s.up = {};
+    if (s.up[id]) return fail('Đã có nâng cấp này rồi.');
+    const why = upLocked(s, u); if (why) return fail(why);
+    if (s.money < u.price) return fail('Không đủ tiền (cần ' + u.price + ' ' + CONFIG.unit + ').');
+    s.money -= u.price; s.today.spent += u.price; s.up[id] = s.day;
+    if (+(u.fx || {}).ware > 0) s.ware.total += +u.fx.ware;
+    const m = 'Mua nâng cấp "' + u.name + '" (-' + u.price + ' ' + CONFIG.unit + ').'; log(s, m); return ok(m);
+  }
+
   /* ===== ĐỘ THÂN THIẾT với khách quen ===== */
   const bondPts = (s, id) => (s.bond && s.bond[id]) || 0;
   const bondLevel = (s, id) => { const p = bondPts(s, id); let l = 0; CONFIG.bond.levels.forEach((x, i) => { if (p >= x[1]) l = i; }); return l; };
@@ -131,7 +153,7 @@ const Game = (() => {
       hygiene: CONFIG.startHygiene, ware: { total: CONFIG.startWare, dirty: 0 },
       inv: Object.assign({}, START_INV), portions: {}, rooms: {},
       plots: Array(CONFIG.plots).fill(null), coopFed: false, fishToday: 0, restedToday: false,
-      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {},
+      orders: [], known: START_RECIPES.slice(), flags: {}, guestsDone: {}, bond: {}, bondGot: {}, up: {},
       servedToday: false, sim: null, ended: false, introSeen: false,
       weather: null, forecast: null, temp: 0, forecastTemp: 0,
       name: '', album: [], log: [], storyDone: {}, picks: {}, storyQueue: [], unlockedItems: [], served: 0, journal: [], days: {}, today: null
@@ -180,6 +202,7 @@ const Game = (() => {
     if (!s.picks) s.picks = {};
     if (!s.album) s.album = [];
     if (!s.bond) s.bond = {};
+    if (!s.up) s.up = {};
     if (!s.bondGot) s.bondGot = {};
     /* khách cũ đã gặp -> sự kiện tương ứng coi như đã xảy ra */
     Object.keys(s.guestsDone || {}).forEach(g => {
@@ -374,7 +397,7 @@ const Game = (() => {
   function simStep(s) {
     const sim = s.sim; if (!sim || sim.done) return null;
     const t = clock(sim.step), W = weatherInfo(s.weather), C = CONFIG.service;
-    const rate = (C.baseRate + s.rep / C.repDiv) * W.customers * hygieneMult(s.hygiene) * C.rush[sim.step] * (C.rushScale || 1);
+    const rate = (C.baseRate + s.rep / C.repDiv) * W.customers * hygieneMult(s.hygiene) * C.rush[sim.step] * (C.rushScale || 1) * (1 + upFx(s).cust / 100);
     const n = Math.floor(rate + Math.random());
     const dishes = menu(s);
     /* chỗ ngồi: khách ăn xong thì rời bàn; sim.last là các khách mới đến hoặc bỏ về ở bước này, để màn hình vẽ thẻ */
@@ -396,18 +419,19 @@ const Game = (() => {
         if (Math.random() < 0.5) { const alt = pickW(avail); sim.events.push({ t, k: 'info', text: 'Hết ' + want.name + ', khách đổi sang ' + alt.name + '.' }); want = alt; }
         else { leave(s, sim, t, who, 'muốn ' + want.name + ' nhưng đã hết, bỏ về.', nm); return; }
       }
+      const uf = upFx(s), pr = Math.round(want.price * (1 + uf.price / 100));
       s.portions[want.id] -= 1; s.ware.dirty += 1;
-      s.money += want.price; sim.income += want.price; sim.served += 1; s.served = (s.served || 0) + 1;
-      s.today.served += 1; s.today.income += want.price; s.today.sold[want.id] = (s.today.sold[want.id] || 0) + 1;
+      s.money += pr; sim.income += pr; sim.served += 1; s.served = (s.served || 0) + 1;
+      s.today.served += 1; s.today.income += pr; s.today.sold[want.id] = (s.today.sold[want.id] || 0) + 1;
       s.rep += 1; gain(s, 1);
       let isFav = false, up = '';
       if (vg) { isFav = want.id === vg.fav; const msgs = addBond(s, vg.id, CONFIG.bond.visit + (isFav ? CONFIG.bond.fav : 0)); msgs.forEach(m => sim.events.push({ t, k: 'info', text: m })); if (msgs.length) up = CONFIG.bond.levels[bondLevel(s, vg.id)][0]; }
-      s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perCustomer);
-      sim.events.push({ t, k: 'serve', text: who + ' gọi ' + want.name + ' (+' + want.price + ' ' + CONFIG.unit + ').' });
+      s.hygiene = clamp(s.hygiene - CONFIG.hygiene.perCustomer * (1 - uf.hyg / 100));
+      sim.events.push({ t, k: 'serve', text: who + ' gọi ' + want.name + ' (+' + pr + ' ' + CONFIG.unit + ').' });
       const av = Math.floor(Math.random() * 6), free = sim.seats.map((x, j) => (x ? -1 : j)).filter(j => j >= 0);
       const seat = free.length ? free[Math.floor(Math.random() * free.length)] : -1;   // hết chỗ thì mua mang đi, không đổi tiền hay số khách
       if (seat >= 0) sim.seats[seat] = { av, dish: want.id, until: sim.step + 2 + Math.floor(Math.random() * 2) };
-      sim.last.push({ k: 'serve', dish: want.id, price: want.price, av, seat, name: nm, fav: isFav, up });
+      sim.last.push({ k: 'serve', dish: want.id, price: pr, av, seat, name: nm, fav: isFav, up });
     };
     for (let i = 1; i <= n; i++) customer('Khách', null);
     (sim.visitors || []).forEach(v => { if (v.step === sim.step && !v.done) { v.done = true; const vgx = by(GUESTS, v.id); if (vgx) customer(vgx.name, v.id); } });
@@ -441,6 +465,7 @@ const Game = (() => {
     s.days[s.day] = { w: s.weather, tp: s.temp, hyg: Math.round(s.hygiene), mood: s.mood, rep: s.rep, m1: s.money, served: s.today.served, left: s.today.left, income: s.today.income,
       sold: Object.assign({}, s.today.sold), spent: s.today.spent, sales: s.today.sales, m0: s.today.m0 };
     const notes = [];
+    const umood = upFx(s).mood; if (umood) { gain(s, umood); notes.push('Quán được chăm chút, chữa lành +' + umood + '.'); }
     const waste = Object.values(s.portions).reduce((a, b) => a + b, 0);
     if (waste) notes.push('Còn ' + waste + ' phần chưa bán, để qua đêm không giữ được nên phải bỏ.');
     s.portions = {};
@@ -479,6 +504,6 @@ const Game = (() => {
     demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
     recipeGated, itemLocked, checkStory, finishEvent, beforeSleep, evFlow, yearOf, seasonNo, weekdayOf,
     cleanRoom, rest, mop, wash, plant, harvest, feedCoop, fish, buy, buyBook, sell, cook,
-    bondLevel, bondPts, addBond, startService, simStep, finishSim, endDay };
+    upFx, upLocked, buyUpgrade, bondLevel, bondPts, addBond, startService, simStep, finishSim, endDay };
 })();
 if (typeof module !== 'undefined') module.exports = Game;
