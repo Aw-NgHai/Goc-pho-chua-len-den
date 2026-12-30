@@ -489,3 +489,61 @@ body[data-time="dem"] { --tint: rgba(8, 10, 45, .36); }
 .veil { background: radial-gradient(80% 60% at 50% 40%, rgba(30, 16, 8, .6), rgba(8, 4, 2, .88)); }
 .btn.ghost { background: linear-gradient(180deg, #fbf1d9, #e9d6ae); }
 .ticket { border-radius: 2px; }
+
+/* ============ BÓNG ĐỔ (V5, 2026-12-30): mỗi lớp nổi có hai đến ba tầng bóng ============
+   bóng tiếp xúc (nhỏ, đậm, sát mép) + bóng gần + bóng xa mờ, nên vật nhìn có độ cao thật; nền gỗ tối nên bóng đậm và ngả nâu. */
+:root {
+  --e1: 0 1px 1px rgba(25, 10, 0, .45), 0 2px 5px rgba(25, 10, 0, .30);
+  --e2: 0 1px 2px rgba(25, 10, 0, .50), 0 5px 9px rgba(25, 10, 0, .32), 0 14px 24px rgba(25, 10, 0, .28);
+  --e3: 0 2px 3px rgba(25, 10, 0, .55), 0 10px 16px rgba(25, 10, 0, .38), 0 26px 44px rgba(25, 10, 0, .38);
+  --inset: inset 0 2px 5px rgba(20, 8, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .10);
+  --lip: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(90, 50, 15, .22);
+}
+.top { box-shadow: var(--e3), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.30); }
+.tabs { box-shadow: var(--e2), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.25); }
+.tab[aria-selected="true"] { box-shadow: 0 3px 6px rgba(20, 8, 0, .5), inset 0 1px 0 rgba(255,255,255,.6); }
+.scene { box-shadow: 0 0 0 1px #1e1008, var(--e3), inset 0 0 22px rgba(20, 8, 0, .35); }
+.brand { box-shadow: var(--e2), inset 0 0 0 2px rgba(217, 164, 65, .55); }
+.panel > h2 { box-shadow: 0 0 0 1px var(--wood-dark), var(--e2), inset 0 0 18px rgba(0,0,0,.75); text-shadow: 0 0 6px rgba(255,255,255,.3), 0 2px 3px rgba(0,0,0,.7); }
+.panel > h2, .panel > .lead { text-shadow: 0 2px 4px rgba(20, 8, 0, .75); }
+.panel > h2 { text-shadow: 0 0 6px rgba(255,255,255,.3), 0 2px 3px rgba(0,0,0,.7); }
+/* thẻ nổi trên ván gỗ, rê chuột thì nhấc lên */
+.card { box-shadow: 0 0 0 1px #2a170b, var(--e2), var(--lip); transition: transform .18s ease, box-shadow .18s ease; }
+.grid > .card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #2a170b, var(--e3), var(--lip); }
+.card h3 { text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+.dialog { box-shadow: 0 0 0 1px #1e1008, var(--e3), 0 40px 90px rgba(0,0,0,.55), var(--lip); }
+.toast { box-shadow: var(--e3); }
+/* nút: nổi lên, bấm thì lún xuống */
+.btn { box-shadow: 0 2px 0 #7a5212, var(--e1), 0 8px 14px rgba(25, 10, 0, .30), inset 0 1px 0 rgba(255,255,255,.55); }
+.btn:hover { box-shadow: 0 3px 0 #7a5212, var(--e2), inset 0 1px 0 rgba(255,255,255,.6); }
+.btn:active { box-shadow: 0 0 0 #7a5212, 0 1px 2px rgba(25, 10, 0, .45), var(--inset); }
+.btn.coral { box-shadow: 0 2px 0 #6e170c, var(--e1), 0 8px 14px rgba(25, 10, 0, .32), inset 0 1px 0 rgba(255,255,255,.35); }
+.btn.leaf { box-shadow: 0 2px 0 #0f4d30, var(--e1), 0 8px 14px rgba(25, 10, 0, .32), inset 0 1px 0 rgba(255,255,255,.35); }
+.btn.plum { box-shadow: 0 2px 0 #261a52, var(--e1), 0 8px 14px rgba(25, 10, 0, .32), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn.ghost { box-shadow: 0 2px 0 #8c6a45, var(--e1), inset 0 1px 0 #fff; }
+.btn.coral:active { box-shadow: 0 0 0 #6e170c, var(--inset); } .btn.leaf:active { box-shadow: 0 0 0 #0f4d30, var(--inset); } .btn.plum:active { box-shadow: 0 0 0 #261a52, var(--inset); } .btn.ghost:active { box-shadow: var(--inset); }
+.btn[disabled], .btn:disabled { box-shadow: var(--e1); }
+/* chip và thẻ nhỏ nổi nhẹ; thanh tiến độ và ô nhập lõm xuống */
+.chip { box-shadow: var(--e1), inset 0 1px 0 rgba(255,255,255,.12); }
+.chip.money { box-shadow: var(--e1), inset 0 1px 0 rgba(255,255,255,.6); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+.tag { box-shadow: 0 1px 2px rgba(60, 30, 5, .35); }
+.meter .bar, .prog { box-shadow: var(--inset); }
+.meter .bar i, .prog i { box-shadow: 0 0 8px rgba(98, 213, 154, .55), inset 0 1px 0 rgba(255,255,255,.4); }
+.meter.heal .bar i, .meter.low .bar i { box-shadow: 0 0 8px rgba(255, 120, 80, .5), inset 0 1px 0 rgba(255,255,255,.35); }
+.steps li { box-shadow: var(--e1); } .steps li.on { box-shadow: var(--e2), inset 0 1px 0 rgba(255,255,255,.3); }
+input[type="text"], input[type="number"], select, textarea, .search, .namebox input { box-shadow: inset 0 2px 4px rgba(90, 50, 15, .28), 0 1px 0 rgba(255,255,255,.6); }
+/* ảnh trong thẻ và hộp thoại */
+.ph, .entry-img img, .detail-img, .mem-img, .ev-bg { box-shadow: inset 0 2px 6px rgba(60, 30, 5, .25); }
+.mem-img, .ev-bg { box-shadow: 0 4px 12px rgba(25, 10, 0, .4); }
+.choice { box-shadow: 0 2px 0 rgba(90, 50, 15, .35), var(--e1); }
+.choice:hover { box-shadow: 0 3px 0 rgba(90, 50, 15, .35), var(--e2); }
+/* phiếu order: dùng drop-shadow vì clip-path cắt mất box-shadow */
+.pcards { filter: drop-shadow(0 1px 1px rgba(25, 10, 0, .45)) drop-shadow(0 6px 8px rgba(25, 10, 0, .30)); }
+.ticket { box-shadow: none; }
+/* đèn lồng, mành, chữ HUD */
+.noren i { filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
+.lantern { filter: drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
+.brand b, .tab, .meter, .chip { text-shadow: 0 1px 2px rgba(20, 8, 0, .6); }
+.tab[aria-selected="true"], .chip.money { text-shadow: 0 1px 0 rgba(255,255,255,.45); }
+.scene-tag { box-shadow: var(--e1); }
+@media (prefers-reduced-motion: reduce) { .card, .grid > .card:hover { transition: none; transform: none; } }

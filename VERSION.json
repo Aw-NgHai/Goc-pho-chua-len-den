@@ -1,4 +1,4 @@
 {
- "version": "2026.12.30-10",
- "notes": "Giao diện tông gỗ quán ăn; bỏ cảnh bàn lúc phục vụ, chỉ còn phiếu order."
+ "version": "2026.12.30-11",
+ "notes": "Đổ bóng nhiều tầng cho toàn giao diện: thẻ, nút, thanh trạng thái, hộp thoại, phiếu order."
 }
