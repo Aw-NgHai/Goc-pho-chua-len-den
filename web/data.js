@@ -140,7 +140,9 @@ const RECIPES = [
   { id: 'mi_hoanh_thanh', desc: 'Bát mì hoành thánh nước trong, vị đậm. Công thức thuộc về một người khách đặc biệt.', name: 'Mì hoành thánh', warm: 1, cook: [{ a: 'cat', t: 'Thái thịt và cải thìa' }, { a: 'xao', t: 'Xào nhân hoành thánh' }, { a: 'luoc', t: 'Luộc mì và hoành thánh' }, { a: 'tron', t: 'Bày ra bát' }], price: 48, seasons: ['thu', 'dong'],
     needs: { mi: 1, thit: 1, tom: 1, cai_thia: 1 }, img: null, how: 'Học từ một vị khách đặc biệt, hoặc mua sách ở chợ.' },
   { id: 'tra_sua', desc: 'Trà sữa phủ kem phô mai khè lửa. Trang công thức cuối cùng bà giấu dưới gối.', name: 'Trà sữa kem phô mai', warm: -1, cook: [{ a: 'luoc', t: 'Nấu trà đen' }, { a: 'tron', t: 'Trộn sữa và trân châu' }, { a: 'nuong', t: 'Khè lửa kem phô mai' }], price: 40, seasons: ['xuan', 'ha', 'thu', 'dong'],
-    needs: { tra_den: 1, sua: 1, tran_chau: 1, kem_pho_mai: 1 }, img: null, how: 'Dọn phòng của bà để tìm thấy.' }
+    needs: { tra_den: 1, sua: 1, tran_chau: 1, kem_pho_mai: 1 }, img: null, how: 'Dọn phòng của bà để tìm thấy.' },
+  { id: 'chao_trang_trung_muoi', desc: 'Bát cháo trắng nấu nhừ, thêm nửa quả trứng muối lòng đào, hành lá và chút hành phi. Món Anh Thi tự tay nấu lần đầu.', name: 'Cháo trắng trứng muối', warm: 1, cook: [{ a: 'cat', t: 'Thái hành lá' }, { a: 'luoc', t: 'Nấu cháo cho nhừ' }, { a: 'tron', t: 'Thêm trứng muối, hành lá, bày ra bát' }], price: 30, seasons: ['xuan', 'ha', 'thu', 'dong'],
+    needs: { gao_nep: 1, trung: 1, hanh_la: 1 }, img: null, how: 'Anh Thi nấu lần đầu cùng Ngữ Ninh trong một buổi chiều ở quán.' }
 ];
 const START_RECIPES = ['xoi_nep_nuong', 'goi_cuon'];
 const PORTIONS_PER_BATCH = 3;
@@ -405,18 +407,24 @@ const STORY = [
     n10: { who: '', text: 'Cánh cổng bật mở. Người mẹ đứng đó thở dốc, áo khoác khoác lệch. Bà nhìn con gái đang ngồi ăn cơm giữa quán, rồi dịu hẳn đi.', choices: [], next: 'n11' },
     n11: { who: '', text: 'Bà chỉ nói: "Cô cảm ơn cháu." Rồi nắm tay con gái. Anh Thi ngoái lại: "Mai em lại sang nhé chị."', choices: [] } } },
 
-  { id: 'sk_anhthi_5', title: 'Món đầu tiên của Anh Thi', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 4 }, { t: 'story', v: 'sk_anhthi_1' }], reward: {}, bgs: [], start: 'n1', nodes: {
+  { id: 'sk_anhthi_5', title: 'Món đầu tiên của Anh Thi', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 4 }, { t: 'story', v: 'sk_anhthi_1' }], reward: { recipes: ['chao_trang_trung_muoi'] }, bgs: [], start: 'n1', nodes: {
     n1: { who: '', text: 'Chiều nay Anh Thi đến sớm hơn thường lệ, tay ôm một túi nguyên liệu, mắt sáng rực.', choices: [], next: 'n2' },
     n2: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Chị ơi, cho em nấu một món cho quán nhé! Em nghĩ ra rồi!', choices: [
-      { text: 'Được chứ. Bếp hôm nay là của em.', next: 'n3', fx: { flag: 'at_giao_bep', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 5 } },
-      { text: 'Để chị đứng cạnh nhìn em nấu nhé.', next: 'n3', fx: { flag: 'at_dung_canh', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 5 } }] },
-    n3: { who: '', text: 'Cô bé xắn tay áo, tay hơi run lúc cầm dao. {ten} chỉ đứng đó, không sửa lấy một lần.', choices: [], next: 'n4' },
-    n4: { who: '', text: 'Hơi nóng bốc lên. Mùi thơm lan ra tận con ngõ.', choices: [], next: 'n5' },
+      { text: 'Được chứ. Bếp hôm nay là của em, chị phụ em.', next: 'n3', fx: { flag: 'at_giao_bep', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 5 } },
+      { text: 'Để chị đứng cạnh chỉ em từng bước nhé.', next: 'n3', fx: { flag: 'at_dung_canh', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 5 } }] },
+    n3: { who: '', text: 'Cô bé xắn tay áo, tay hơi run lúc cầm dao.', choices: [], next: 'n3b' },
+    n3b: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Chị chỉ em với nhé? Em sợ hỏng lắm.', choices: [], next: 'n4' },
+    n4: { who: '', text: '{ten} đứng sát bên, cùng cô bé làm từng bước. Món này là của Anh Thi, nhưng hôm nay hai người nấu chung.', cook: 'chao_trang_trung_muoi', choices: [
+      { text: 'Nấu tốt', next: 'n4a', fx: { flag: 'at_nau_tot' } },
+      { text: 'Nấu dở', next: 'n4b', fx: { flag: 'at_nau_do' } }] },
+    n4a: { who: '', text: 'Hơi nóng bốc lên. Mùi thơm lan ra tận con ngõ.', choices: [], next: 'n5' },
+    n4b: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Khét rồi... Chị ơi, hỏng rồi phải không? Hơi cháy chút thôi, chắc vẫn ăn được nhỉ?', choices: [], next: 'n4c' },
+    n4c: { who: '', text: 'Mùi khét nhẹ bay lên. Hai chị em nhìn nhau rồi cùng phì cười.', choices: [], next: 'n5' },
     n5: { who: '', text: 'Cửa quán bật mở. Một cô bạn mặc đồng phục đứng ngập ngừng ngoài ngưỡng. Anh Thi cứng đờ cái muôi.', choices: [], next: 'n6' },
     n6: { who: 'nguyen_dinh_anh_thi', expr: 'ngac_nhien', text: '...Cậu đến đây làm gì?', choices: [], next: 'n7' },
     n7: { who: '', text: 'Cô bạn đứng đó, hai tay nắm quai cặp. "Mình hiểu nhầm cậu rồi. Cho mình ăn thử món cậu nấu được không?"', choices: [], next: 'n8' },
     n8: { who: '', text: 'Anh Thi bật cười, mắt long lanh, bê ra một bát nhỏ còn bốc khói.', choices: [], next: 'n9' },
-    n9: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Món này em nghĩ ra từ hôm cãi nhau với mẹ. Em chưa đặt tên được.', choices: [], next: 'n10' },
+    n9: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Cháo trắng trứng muối. Hồi em ốm, mẹ hay nấu cho em ăn. Hôm cãi nhau với mẹ xong, em chỉ muốn nấu đúng món này.', choices: [], next: 'n10' },
     n10: { who: '', text: 'Người mẹ đứng ngoài cổng từ lúc nào, không nói gì, chỉ nhìn con gái đứng giữa bếp với cái muôi trong tay.', choices: [
       { text: 'Ở đây có chỗ cho cả cô nữa. Mời cô vào ăn thử ạ.', next: 'n11a', fx: { flag: 'at_moi_me', bondG: 'nguyen_dinh_anh_thi', bondN: 6, mood: 10 } },
       { text: '(Nhìn Anh Thi, để em tự quyết có mời mẹ hay không.)', next: 'n11b', fx: { flag: 'at_de_tu_moi', bondG: 'nguyen_dinh_anh_thi', bondN: 6, mood: 10 } }] },
