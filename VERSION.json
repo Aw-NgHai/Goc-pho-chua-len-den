@@ -1,4 +1,4 @@
 {
- "version": "2026.12.31-3",
- "notes": "Thêm 5 sự kiện của Nguyễn Đình Anh Thi theo 5 mức thân thiết (Cô bé ngoài rào, Bài kiểm tra, Bạn thân giận nhau, Chưa biết mình muốn gì, Món đầu tiên của Anh Thi)."
+ "version": "2026.12.31-4",
+ "notes": "Nấu ăn có thao tác thật: mỗi món gồm các bước cắt, xào, hấp, luộc, nướng, trộn, mỗi bước một thao tác nhỏ. Làm tốt thì món ngon hơn, làm dở thì món hỏng bán giá rẻ. Có nút Nấu nhanh, sửa các bước trong Xưởng."
 }

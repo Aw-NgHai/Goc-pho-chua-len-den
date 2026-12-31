@@ -435,16 +435,32 @@ const Game = (() => {
     const r = recipe(id);
     return Object.keys(r.needs).every(k => have(s, k) >= r.needs[k]);
   }
-  function cook(s, id) {
+  function cookCheck(s, id) {
+    const g = guard(s, [0], 'bep'); if (g) return g;
+    const r = recipe(id);
+    if (!s.known.includes(id)) return fail('Chưa học món này.');
+    if (!r.seasons.includes(season(s).id)) return fail(r.name + ' không có trong thực đơn mùa ' + season(s).name + '.');
+    if (!canCook(s, id)) return fail('Thiếu nguyên liệu.');
+    return null;
+  }
+  /* opts.res: điểm từng bước (0 đến 1) khi tự tay nấu; không có thì là nấu nhanh (chất lượng thường, không hỏng) */
+  function cook(s, id, opts) {
     const g = guard(s, [0], 'bep'); if (g) return g;
     const r = recipe(id);
     if (!s.known.includes(id)) return fail('Chưa học món này.');
     if (!r.seasons.includes(season(s).id)) return fail(r.name + ' không có trong thực đơn mùa ' + season(s).name + '.');
     if (!canCook(s, id)) return fail('Thiếu nguyên liệu.');
     let pts = 0, units = 0; for (const k in r.needs) { pts += takeQ(s, k, r.needs[k]); units += r.needs[k]; }
-    const avg = units ? pts / units : 0; if (!s.pq) s.pq = {};
+    const ing = units ? pts / units : 0; if (!s.pq) s.pq = {};
+    const res = opts && Array.isArray(opts.res) && opts.res.length ? opts.res : null;
+    let flop = false, avg = ing;
+    if (res) {
+      const sa = res.reduce((a, b) => a + b, 0) / res.length, bad = res.filter(x => x < 0.35).length;
+      flop = bad >= 2 || sa < 0.4 || (res.length === 1 && sa < 0.35);
+      avg = flop ? -CARE.flopPct / CARE.priceUp : Math.min(2, ing + (sa >= 0.9 ? 1 : sa >= 0.7 ? 0.5 : 0));
+    }
     s.portions[id] = (s.portions[id] || 0) + PORTIONS_PER_BATCH; s.pq[id] = (s.pq[id] || 0) + avg * PORTIONS_PER_BATCH; gain(s, 1);
-    const m = 'Nấu xong ' + PORTIONS_PER_BATCH + ' phần ' + r.name + (avg >= 1.5 ? ' tuyệt hảo' : avg >= 0.5 ? ' ngon hơn thường' : '') + ' (dùng ' + Object.keys(r.needs).map(k => r.needs[k] + ' ' + item(k).name.toLowerCase()).join(', ') + ').'; log(s, m); return ok(m);
+    const m = (flop ? 'Món bị hỏng, ' + PORTIONS_PER_BATCH + ' phần ' + r.name + ' dở, chỉ bán được giá rẻ' : 'Nấu xong ' + PORTIONS_PER_BATCH + ' phần ' + r.name + (avg >= 1.5 ? ' tuyệt hảo' : avg >= 0.5 ? ' ngon hơn thường' : '')) + ' (dùng ' + Object.keys(r.needs).map(k => r.needs[k] + ' ' + item(k).name.toLowerCase()).join(', ') + ').'; s.lastCook = { id, qa: avg, flop, msg: m }; log(s, m); return Object.assign(ok(m), { qa: avg, flop, ing });
   }
 
   /* ===== SIMULATION PHỤC VỤ ===== */
@@ -597,7 +613,7 @@ const Game = (() => {
   return { setName, newState, season, seasonForDay, dayInSeason, roomDone, have, cleanWare, menu, canCook, item, recipe, room, weatherInfo,
     demand, tempScore, timeOfDay, clock, weekday, tempNow, clockLabel, migrate,
     recipeGated, itemLocked, checkStory, finishEvent, beforeSleep, evFlow, yearOf, seasonNo, weekdayOf,
-    cleanRoom, rest, mop, wash, plant: counted('plant', plant), harvest: counted('harvest', harvest), water, fertilize, cleanCoop, qOf, feedCoop, fish: counted('fish', fish), buy, buyBook, sell, cook: counted('cook', cook), checkAch, achVal, achDone, goalActive, snapBase,
+    cleanRoom, rest, mop, wash, plant: counted('plant', plant), harvest: counted('harvest', harvest), water, fertilize, cleanCoop, qOf, feedCoop, fish: counted('fish', fish), buy, buyBook, sell, cook: counted('cook', cook), cookCheck, checkAch, achVal, achDone, goalActive, snapBase,
     upFx, upLocked, buyUpgrade, bondLevel, bondPts, addBond, startService, simStep, finishSim, endDay };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

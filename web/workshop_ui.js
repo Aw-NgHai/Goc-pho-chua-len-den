@@ -21,6 +21,7 @@ function recipeFormFrom(r) {
   return { type: 'recipe', isNew: false, d: {
     id: r.id, name: src.name, price: src.price, warm: src.warm, seasons: src.seasons.slice(),
     needs: Object.keys(src.needs).map(k => ({ item: k, qty: src.needs[k] })),
+    cookText: (src.cook && src.cook.length ? src.cook : COOK_DEFAULT).map(x => x.a + '|' + x.t).join('\n'),
     unlock: custom ? custom.unlock : (Workshop.isBuiltinRecipe(r.id) ? 'keep' : 'start'), bookPrice: custom && custom.bookPrice ? custom.bookPrice : 50 } };
 }
 function recipeForm(f) {
@@ -40,7 +41,9 @@ function recipeForm(f) {
     + (builtin ? '<p class="empty">Món có sẵn của game: cách mở khóa giữ nguyên.</p>'
       : '<label>Cách mở khóa<select data-f="unlock">' + opt('start', 'Có sẵn trong sổ của bà', d.unlock) + opt('book', 'Mua sách ở chợ', d.unlock) + opt('locked', 'Chưa mở (gắn cốt truyện sau)', d.unlock) + '</select></label>'
         + (d.unlock === 'book' ? '<label>Giá sách (' + U + ')' + numIn('bookPrice', d.bookPrice, 1) + '</label>' : ''))
+    + '<label><b>Các bước nấu</b> (mỗi dòng một bước: loại|mô tả. Loại gồm ' + Object.keys(COOK_ACTS).map(k => k + ' = ' + COOK_ACTS[k].n.toLowerCase()).join(', ') + ')<textarea rows="5" data-f="cookText">' + esc(d.cookText || '') + '</textarea></label>'
     + '<div><b>Ảnh món</b>' + pic(imgFor('recipe:' + d.id, base && base.img), d.name || 'món') + '<div class="row">' + upBtn('recipe:' + d.id) + '</div></div>'
+    + '<div><b>Ảnh món nấu hỏng</b>' + pic(imgFor('recipe:' + d.id + '__hong'), 'món hỏng') + '<div class="row">' + upBtn('recipe:' + d.id + '__hong') + '</div></div>'
     + '<div class="row"><button class="btn leaf" data-act="wssaverecipe">Lưu món</button><button class="btn ghost" data-act="wscancel">Hủy</button></div>'
     + '</div></section>';
 }
@@ -268,7 +271,7 @@ function wsApplyFilter() {
 document.addEventListener('input', e => { if (e.target.id === 'wssearch') { UI.wsq = e.target.value; wsApplyFilter(); } });
 
 /* ---------- thao tác ---------- */
-const newRecipeForm = () => ({ type: 'recipe', isNew: true, d: { id: Workshop.uid('mon'), name: '', price: 30, warm: 1, seasons: ['xuan', 'ha', 'thu', 'dong'], needs: [{ item: ITEMS[0].id, qty: 1 }], unlock: 'start', bookPrice: 50 } });
+const newRecipeForm = () => ({ type: 'recipe', isNew: true, d: { id: Workshop.uid('mon'), name: '', price: 30, warm: 1, seasons: ['xuan', 'ha', 'thu', 'dong'], needs: [{ item: ITEMS[0].id, qty: 1 }], cookText: COOK_DEFAULT.map(x => x.a + '|' + x.t).join('\n'), unlock: 'start', bookPrice: 50 } });
 const newItemForm = () => ({ type: 'item', isNew: true, d: { id: Workshop.uid('nl'), name: '', kind: 'market', price: 5, seasons: ['xuan', 'ha', 'thu', 'dong'], days: 3, yield: 2, seed: 3 } });
 
 async function saveRecipeForm() {
@@ -279,6 +282,8 @@ async function saveRecipeForm() {
   const needs = {}; d.needs.forEach(n => { if (n.item && +n.qty > 0) needs[n.item] = (needs[n.item] || 0) + Math.round(+n.qty); });
   if (!Object.keys(needs).length) return toast('Món cần ít nhất một nguyên liệu.', true);
   const rec = { id: d.id, name, price: Math.round(+d.price), warm: +d.warm, seasons: d.seasons.slice(), needs, unlock: d.unlock, bookPrice: Math.round(+d.bookPrice || 50) };
+  const cook = String(d.cookText || '').split('\n').map(l => { const i = l.indexOf('|'); return i > 0 ? { a: l.slice(0, i).trim().toLowerCase(), t: l.slice(i + 1).trim().slice(0, 80) } : null; }).filter(x => x && COOK_ACTS[x.a] && x.t).slice(0, 8);
+  if (cook.length) rec.cook = cook;
   try { await Workshop.saveRecipe(rec); if (Workshop.syncState(S)) save(); UI.form = null; toast('Đã lưu món ' + name + '.'); }
   catch (e) { toast(e.message || 'Không lưu được.', true); }
 }

@@ -643,3 +643,17 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .stg.cur { opacity: 1; font-weight: 700; }
 .stg img, .stg .ph { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; border: 2px solid transparent; }
 .stg.cur img, .stg.cur .ph { border-color: #4f9a3a; }
+
+/* ===== NẤU NƯỚNG ===== */
+#cookov .veil { z-index: 90; }
+.cookbox { max-width: 520px; text-align: center; }
+.cook-steps { display: flex; gap: 6px; justify-content: center; margin: 6px 0; }
+.cook-steps i { width: 28px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.2); }
+.cook-steps i.ok { background: #4f9a3a; } .cook-steps i.cur { background: #e6a817; }
+.cook-act { font-size: 1.05rem; margin: 6px 0; }
+.cook-stage { margin: 14px 0; }
+.cook-track { position: relative; height: 34px; border-radius: 17px; background: #3b2412; border: 3px solid #1f1209; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); overflow: hidden; }
+.cook-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, #7ddc5a, #2f9a2a); opacity: .9; }
+.cook-mark { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; background: #fff; border-radius: 4px; box-shadow: 0 0 8px #fff; }
+.cook-info { min-height: 28px; margin-top: 8px; font-weight: 600; }
+.cv { font-size: 1.3rem; } .cv.v3 { color: #2f9a2a; } .cv.v2 { color: #6b9a1a; } .cv.v1 { color: #b9770e; } .cv.v0 { color: #c0392b; }

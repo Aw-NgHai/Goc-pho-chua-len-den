@@ -102,7 +102,17 @@ const CROPS = [
 
 const COOP = { feedCost: 2, eggs: 2, streak: 3 };
 /* chăm sóc: tưới nước, bón phân, mùa hợp; chất lượng 0 thường, 1 ngon, 2 tuyệt hảo; mỗi bậc cộng % giá món */
-const CARE = { fertCost: 3, priceUp: 15, tiers: ['Thường', 'Ngon', 'Tuyệt hảo'], stages: ['Hạt', 'Nảy mầm', 'Đang lớn', 'Chín'] };
+/* các hành động nấu: g = kiểu thao tác nhỏ; zone = độ rộng vùng chín tốt (càng nhỏ càng khó) */
+const COOK_ACTS = {
+  cat:   { n: 'Cắt, thái', g: 'cut' },
+  xao:   { n: 'Xào', g: 'stir' },
+  hap:   { n: 'Hấp', g: 'heat', zone: 0.30, secs: 5 },
+  luoc:  { n: 'Luộc', g: 'heat', zone: 0.26, secs: 4.5 },
+  nuong: { n: 'Nướng', g: 'heat', zone: 0.18, secs: 3.6 },
+  tron:  { n: 'Trộn, bày', g: 'prep' }
+};
+const COOK_DEFAULT = [{ a: 'cat', t: 'Sơ chế nguyên liệu' }, { a: 'xao', t: 'Nấu món trên bếp' }, { a: 'tron', t: 'Bày ra đĩa' }];
+const CARE = { flopPct: 40,  fertCost: 3, priceUp: 15, tiers: ['Thường', 'Ngon', 'Tuyệt hảo'], stages: ['Hạt', 'Nảy mầm', 'Đang lớn', 'Chín'] };
 const POND_DESC = 'Cái ao sau nhà, nước phẳng và có tôm cá. Ngồi thả cần là cách nghỉ ngơi bà hay dùng.';
 
 /* trọng số khi câu cá theo mùa */
@@ -122,13 +132,13 @@ const ROOMS = [
 ];
 
 const RECIPES = [
-  { id: 'xoi_nep_nuong', desc: 'Xôi nếp nướng vàng giòn ngoài, dẻo thơm trong. Món bà hay làm cho cả xóm vào buổi sáng lạnh.', name: 'Xôi nếp nướng', warm: 1, price: 28, seasons: ['xuan', 'thu', 'dong'],
+  { id: 'xoi_nep_nuong', desc: 'Xôi nếp nướng vàng giòn ngoài, dẻo thơm trong. Món bà hay làm cho cả xóm vào buổi sáng lạnh.', name: 'Xôi nếp nướng', warm: 1, cook: [{ a: 'cat', t: 'Thái hành lá thành khúc nhỏ' }, { a: 'hap', t: 'Hấp xôi cho chín dẻo' }, { a: 'nuong', t: 'Nướng xôi cho vàng giòn' }], price: 28, seasons: ['xuan', 'thu', 'dong'],
     needs: { gao_nep: 2, hanh_la: 1, trung: 1 }, img: null, how: 'Có sẵn trong sổ của bà.' },
-  { id: 'goi_cuon', desc: 'Gỏi cuốn tôm rau thơm, chấm nước mắm chua ngọt. Món mát cho những ngày nắng.', name: 'Gỏi cuốn', warm: -1, price: 32, seasons: ['xuan', 'ha', 'thu'],
+  { id: 'goi_cuon', desc: 'Gỏi cuốn tôm rau thơm, chấm nước mắm chua ngọt. Món mát cho những ngày nắng.', name: 'Gỏi cuốn', warm: -1, cook: [{ a: 'cat', t: 'Thái rau thơm' }, { a: 'luoc', t: 'Luộc tôm vừa chín tới' }, { a: 'tron', t: 'Cuốn gỏi cuốn' }], price: 32, seasons: ['xuan', 'ha', 'thu'],
     needs: { banh_trang: 1, bun: 1, tom: 1, rau_thom: 1 }, img: null, how: 'Có sẵn trong sổ của bà.' },
-  { id: 'mi_hoanh_thanh', desc: 'Bát mì hoành thánh nước trong, vị đậm. Công thức thuộc về một người khách đặc biệt.', name: 'Mì hoành thánh', warm: 1, price: 48, seasons: ['thu', 'dong'],
+  { id: 'mi_hoanh_thanh', desc: 'Bát mì hoành thánh nước trong, vị đậm. Công thức thuộc về một người khách đặc biệt.', name: 'Mì hoành thánh', warm: 1, cook: [{ a: 'cat', t: 'Thái thịt và cải thìa' }, { a: 'xao', t: 'Xào nhân hoành thánh' }, { a: 'luoc', t: 'Luộc mì và hoành thánh' }, { a: 'tron', t: 'Bày ra bát' }], price: 48, seasons: ['thu', 'dong'],
     needs: { mi: 1, thit: 1, tom: 1, cai_thia: 1 }, img: null, how: 'Học từ một vị khách đặc biệt, hoặc mua sách ở chợ.' },
-  { id: 'tra_sua', desc: 'Trà sữa phủ kem phô mai khè lửa. Trang công thức cuối cùng bà giấu dưới gối.', name: 'Trà sữa kem phô mai', warm: -1, price: 40, seasons: ['xuan', 'ha', 'thu', 'dong'],
+  { id: 'tra_sua', desc: 'Trà sữa phủ kem phô mai khè lửa. Trang công thức cuối cùng bà giấu dưới gối.', name: 'Trà sữa kem phô mai', warm: -1, cook: [{ a: 'luoc', t: 'Nấu trà đen' }, { a: 'tron', t: 'Trộn sữa và trân châu' }, { a: 'nuong', t: 'Khè lửa kem phô mai' }], price: 40, seasons: ['xuan', 'ha', 'thu', 'dong'],
     needs: { tra_den: 1, sua: 1, tran_chau: 1, kem_pho_mai: 1 }, img: null, how: 'Dọn phòng của bà để tìm thấy.' }
 ];
 const START_RECIPES = ['xoi_nep_nuong', 'goi_cuon'];

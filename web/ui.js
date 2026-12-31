@@ -279,7 +279,8 @@ function panelKitchen() {
     + (d.favored.includes(r.name) ? '<span class="tag ok">hôm nay được chuộng</span>' : '') + '</div>'
     + '<div class="row">' + needsHtml(r) + '</div>'
     + '<div class="row"><span class="tag">ra ' + PORTIONS_PER_BATCH + ' phần</span><span class="tag">bán ' + r.price + ' ' + U + '</span></div>'
-    + '<button class="btn ' + (Game.canCook(S, r.id) ? 'leaf' : 'dim') + '" data-act="cook" data-id="' + r.id + '">Nấu</button></div>').join('');
+    + '<button class="btn ' + (Game.canCook(S, r.id) ? 'leaf' : 'dim') + '" data-act="cook" data-id="' + r.id + '">Nấu (' + cookSteps(r).length + ' bước)</button>'
+    + '<button class="btn small ghost" data-act="cookquick" data-id="' + r.id + '">Nấu nhanh</button></div>').join('');
   const out = RECIPES.filter(r => S.known.includes(r.id) && !r.seasons.includes(se.id));
   return '<section class="panel"><h2>Bếp</h2>'
     + '<p class="lead">Thực đơn hôm nay theo mùa ' + se.name + ', trời ' + wName(S.weather).toLowerCase() + ', ' + S.temp + '°C. Món nấu hôm nay phải bán trong tối nay, để qua đêm sẽ bỏ.</p>'
@@ -553,7 +554,6 @@ const handlers = {
   buy: d => tutResult('buy', Game.buy(S, d.id)),
   book: d => result(Game.buyBook(S, d.id)),
   sell: d => result(Game.sell(S, d.id)),
-  cook: d => tutResult('cook', Game.cook(S, d.id)),
   service: () => {
     const r = Game.startService(S);
     if (!r.ok) return toast(r.msg, true);
@@ -589,7 +589,7 @@ const handlers = {
   },
   resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = { type: 'name' }; }
 };
-Object.assign(handlers, TUT_HANDLERS, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
+Object.assign(handlers, COOK_HANDLERS, TUT_HANDLERS, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('evlog')) UI.evlogOpen = e.target.open; }, true);
 document.addEventListener('input', e => { if (e.target.id === 'nameinput') UI.nameDraft = e.target.value; });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameinput') { e.preventDefault(); const b = $app.querySelector('[data-act=setname]'); if (b) b.click(); } });
