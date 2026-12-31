@@ -74,6 +74,8 @@ const SCENE_IMAGES = {};
 const ITEMS = [
   { id: 'gao_nep',   name: 'Gạo nếp',    source: 'market', price: 5, desc: 'Hạt tròn, dẻo và thơm. Nền của rất nhiều món bà từng nấu.' },
   { id: 'banh_trang',name: 'Bánh tráng', source: 'market', price: 4, desc: 'Những tấm bánh mỏng phơi nắng, nhúng nước là mềm. Dùng để cuốn.' },
+  { id: 'gao_te',    name: 'Gạo tẻ',     source: 'market', price: 4, desc: 'Hạt gạo trắng dài, nấu cơm hay nấu cháo đều mềm. Món nào cần nền gạo nhẹ thì dùng loại này.' },
+  { id: 'trung_muoi', name: 'Trứng muối', source: 'market', price: 7, desc: 'Trứng vịt muối lâu ngày, lòng đỏ sánh màu cam, vị mặn bùi. Bổ đôi đặt lên bát cháo nóng là đủ đậm đà.' },
   { id: 'bun',       name: 'Bún',        source: 'market', price: 4, desc: 'Sợi bún trắng mịn, ăn mát. Hợp với ngày nắng.' },
   { id: 'mi',        name: 'Mì trứng',   source: 'market', price: 6, desc: 'Sợi mì vàng làm từ trứng, dai và thơm.' },
   { id: 'thit',      name: 'Thịt heo',   source: 'market', price: 8, desc: 'Thịt heo tươi mua ở chợ buổi sáng. Dùng cho phần nhân và nước dùng.' },
@@ -142,7 +144,7 @@ const RECIPES = [
   { id: 'tra_sua', desc: 'Trà sữa phủ kem phô mai khè lửa. Trang công thức cuối cùng bà giấu dưới gối.', name: 'Trà sữa kem phô mai', warm: -1, cook: [{ a: 'luoc', t: 'Nấu trà đen' }, { a: 'tron', t: 'Trộn sữa và trân châu' }, { a: 'nuong', t: 'Khè lửa kem phô mai' }], price: 40, seasons: ['xuan', 'ha', 'thu', 'dong'],
     needs: { tra_den: 1, sua: 1, tran_chau: 1, kem_pho_mai: 1 }, img: null, how: 'Dọn phòng của bà để tìm thấy.' },
   { id: 'chao_trang_trung_muoi', desc: 'Bát cháo trắng nấu nhừ, thêm nửa quả trứng muối lòng đào, hành lá và chút hành phi. Món Anh Thi tự tay nấu lần đầu.', name: 'Cháo trắng trứng muối', warm: 1, cook: [{ a: 'cat', t: 'Thái hành lá' }, { a: 'luoc', t: 'Nấu cháo cho nhừ' }, { a: 'tron', t: 'Thêm trứng muối, hành lá, bày ra bát' }], price: 30, seasons: ['xuan', 'ha', 'thu', 'dong'],
-    needs: { gao_nep: 1, trung: 1, hanh_la: 1 }, img: null, how: 'Anh Thi nấu lần đầu cùng Ngữ Ninh trong một buổi chiều ở quán.' }
+    needs: { gao_te: 1, trung_muoi: 1, hanh_la: 1 }, img: null, how: 'Anh Thi nấu lần đầu cùng Ngữ Ninh trong một buổi chiều ở quán.' }
 ];
 const START_RECIPES = ['xoi_nep_nuong', 'goi_cuon'];
 const PORTIONS_PER_BATCH = 3;
