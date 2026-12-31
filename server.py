@@ -15,7 +15,7 @@ WEB, DATA, IMG, CONTENT = (os.path.join(BASE, d) for d in ('web', 'data', 'image
 CIMG = os.path.join(CONTENT, 'images')          # ảnh đi kèm nội dung do tác giả gửi (nhận qua nút Cập nhật)
 EXTS = ('.webp', '.png', '.jpg', '.jpeg', '.gif')
 # thư mục con -> tiền tố slot trong game
-FOLDERS = {'mon_an': 'recipe', 'nguyen_lieu': 'item', 'khach': 'guest', 'dia_diem': 'room', 'canh_nen': 'scene', 'su_kien': 'event', 'ky_niem': 'memory'}
+FOLDERS = {'mon_an': 'recipe', 'nguyen_lieu': 'item', 'khach': 'guest', 'dia_diem': 'room', 'canh_nen': 'scene', 'su_kien': 'event', 'ky_niem': 'memory', 'nang_cap': 'upgrade'}
 SAFE = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
 for d in [DATA, IMG] + [os.path.join(IMG, f) for f in FOLDERS]:
     os.makedirs(d, exist_ok=True)

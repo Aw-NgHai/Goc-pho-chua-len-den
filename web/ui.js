@@ -287,11 +287,12 @@ function panelKitchen() {
     + (out.length ? '<p class="lead">Không có trong mùa này: ' + out.map(r => r.name).join(', ') + '.</p>' : '') + '</section>';
 }
 
+const upPic = u => { const im = imgFor('upgrade:' + u.id); return im ? '<img class="up-img" src="' + esc(im) + '" alt="' + esc(u.name) + '">' : '<div class="ph up-ph">Chỗ cho ảnh<br>' + esc(u.name) + '</div>'; };
 function panelUpgrade() {
   const fx = Game.upFx(S), own = UPGRADES.filter(u => S.up && S.up[u.id]).length;
   const sum = upFxText({ fx }), card = u => {
     const has = !!(S.up && S.up[u.id]), why = has ? '' : Game.upLocked(S, u), can = !has && !why && S.money >= u.price;
-    return '<div class="card up-card' + (has ? ' own' : why ? ' locked' : '') + '"><div class="row between"><b>' + esc(u.name) + '</b>' + (has ? '<span class="tag ok">Đã có</span>' : '<span class="chip money">' + u.price + ' ' + U + '</span>') + '</div>'
+    return '<div class="card up-card' + (has ? ' own' : why ? ' locked' : '') + '">' + upPic(u) + '<div class="row between"><b>' + esc(u.name) + '</b>' + (has ? '<span class="tag ok">Đã có</span>' : '<span class="chip money">' + u.price + ' ' + U + '</span>') + '</div>'
       + '<p>' + esc(u.desc || '') + '</p><p class="empty2">' + esc(upFxText(u)) + '</p>'
       + (has ? '' : why ? '<p class="empty2 need">' + esc(why) + '</p>' : '')
       + (has ? '' : '<button class="btn ' + (can ? 'leaf' : 'ghost') + '" data-act="buyup" data-id="' + u.id + '"' + (why ? ' disabled' : '') + '>' + (S.money < u.price && !why ? 'Chưa đủ tiền' : 'Mua') + '</button>') + '</div>';

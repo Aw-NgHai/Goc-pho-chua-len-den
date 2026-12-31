@@ -21,10 +21,11 @@ function upgradeList() {
     const builtin = Workshop.isBuiltinUpgrade(u.id), custom = Workshop.isCustomUpgrade(u.id);
     const need = [(+u.rep > 0 ? 'danh tiếng ' + u.rep : ''), (u.story ? 'sau sự kiện "' + ((by(STORY, u.story) || {}).title || u.story) + '"' : '')].filter(Boolean).join(', ');
     const q = wsNorm(u.name + ' ' + u.id + ' ' + upGroupName(u.group)), hide = UI.wsq && q.indexOf(wsNorm(UI.wsq)) < 0;
-    return '<div class="entry noimg" data-q="' + esc(q) + '"' + (hide ? ' hidden' : '') + '><div class="entry-main"><div><b>' + esc(u.name) + '</b> <span class="empty">' + esc(u.id) + '</span></div>'
+    const im = imgFor('upgrade:' + u.id);
+    return '<div class="entry" data-q="' + esc(q) + '"' + (hide ? ' hidden' : '') + '><div class="entry-img">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<div class="ph">Chưa có ảnh</div>') + '</div><div class="entry-main"><div><b>' + esc(u.name) + '</b> <span class="empty">tên file ảnh: ' + esc(u.id) + '.png</span></div>'
       + '<p class="empty2">' + esc(upGroupName(u.group)) + ', giá ' + u.price + ' ' + U + (need ? ', cần ' + esc(need) : '') + '. Tác dụng: ' + esc(upFxText(u)) + '.</p>'
       + (u.desc ? '<p class="empty2">' + esc(u.desc) + '</p>' : '')
-      + '<div class="row"><button class="btn small" data-act="wsupedit" data-id="' + u.id + '">Sửa</button>'
+      + '<div class="row">' + upBtn('upgrade:' + u.id, 600) + (Workshop.img('upgrade:' + u.id) ? '<button class="btn small ghost" data-act="wsdelimg" data-slot="upgrade:' + esc(u.id) + '">' + (Workshop.status().mode === 'file' ? 'Xóa file ảnh' : 'Dùng ảnh gốc') + '</button>' : '') + '<button class="btn small" data-act="wsupedit" data-id="' + u.id + '">Sửa</button>'
       + (custom ? '<button class="btn small ghost" data-act="wsupdel" data-id="' + u.id + '">' + (builtin ? 'Khôi phục gốc' : 'Xóa') + '</button>' : '') + '</div></div></div>';
   }).join('');
   return wsToolbar('<button class="btn leaf" data-act="wsupnew">Thêm nâng cấp mới</button>') + '<div class="entries">' + rows + '</div>';
@@ -35,6 +36,7 @@ function upgradeForm(f) {
   return '<section class="panel"><h2>' + (f.isNew ? 'Thêm nâng cấp' : 'Sửa nâng cấp: ' + esc(d.name)) + '</h2><div class="card form">'
     + '<label>Tên nâng cấp<input type="text" data-uf="name" maxlength="40" value="' + esc(d.name) + '"></label>'
     + '<label>Nhóm<select data-uf="group">' + UP_GROUPS.map(g => opt(g[0], g[1], d.group)).join('') + '</select></label>'
+    + '<div><b>Ảnh nâng cấp</b>' + pic(imgFor('upgrade:' + d.id), d.name || 'nâng cấp') + '<div class="row">' + upBtn('upgrade:' + d.id, 600) + '</div><p class="empty2">Tên file ảnh: ' + esc(d.id) + '.png' + (f.isNew ? '. Nâng cấp mới nên lưu trước rồi hẵng thêm ảnh cũng được, ảnh gắn theo mã.' : '') + '</p></div>'
     + '<label>Mô tả (hiện trên thẻ nâng cấp)<textarea rows="2" data-uf="desc" maxlength="200">' + esc(d.desc) + '</textarea></label>'
     + '<div class="fxrow"><label>Giá (' + U + ')<input type="number" min="0" data-uf="price" value="' + esc(d.price) + '"></label>'
     + '<label>Cần danh tiếng (bỏ trống nếu không cần)<input type="number" min="0" data-uf="rep" value="' + esc(d.rep) + '"></label></div>'

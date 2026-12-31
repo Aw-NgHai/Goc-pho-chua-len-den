@@ -1,4 +1,4 @@
 {
- "version": "2026.12.31-6",
- "notes": "Thêm cảnh dọn nhà và rửa bát trong sự kiện (rẽ nhánh tốt hoặc dở, ảnh trước và sau chọn trong Xưởng)."
+ "version": "2026.12.31-7",
+ "notes": "Nâng cấp quán có ảnh: thư mục images/nang_cap, tải ảnh trong Xưởng, ảnh hiện trên thẻ nâng cấp."
 }

@@ -1,0 +1,19 @@
+Chép file ảnh vào thư mục này. TÊN FILE (không tính đuôi) phải đúng mã ở dưới.
+Đuôi được nhận: .png .jpg .jpeg .webp .gif. Mỗi mã chỉ một ảnh.
+Sau khi chép, tải lại trang game (F5) là thấy.
+Ảnh tải lên từ tab Xưởng cũng tự vào đúng thư mục này.
+
+ẢNH NÂNG CẤP QUÁN. Ví dụ: up_ban_go.png
+  dem_coi   (Đệm ngồi bằng cói)
+  ban_go   (Bộ bàn gỗ mới)
+  ban_hien   (Bàn nhỏ ngoài hiên)
+  chao_gang   (Chảo gang của bà)
+  tu_chen   (Tủ úp chén)
+  lo_than   (Lò than mới)
+  bang_hieu   (Bảng hiệu sơn lại)
+  mai_hien   (Mái hiên che nắng mưa)
+  den_long   (Dãy đèn lồng treo hiên)
+  chau_cay   (Chậu cây trước cửa)
+  rem_ren   (Rèm cửa sổ bằng ren)
+  goc_anh   (Góc ảnh của bà)
+  Nâng cấp bạn tự thêm có mã dạng upxxxxx, mã hiện ở tab Xưởng > Nâng cấp quán.

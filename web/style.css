@@ -668,3 +668,8 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .plate { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 55%, #e7ecef 56%, #cfd8dc); border: 3px solid #9aa7ae; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,.4); opacity: .55; }
 .plate.cur { opacity: 1; outline: 4px solid #e6a817; } .plate.done { opacity: 1; border-color: #4f9a3a; }
 .plate .foam { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #8a6a3a, #4a3418); transition: opacity .08s; }
+
+/* ẢNH NÂNG CẤP QUÁN */
+.up-card .up-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+.up-card .up-ph { aspect-ratio: 4 / 3; margin-bottom: 8px; }
+.up-card.locked .up-img, .up-card.locked .up-ph { filter: grayscale(.6) brightness(.8); }
