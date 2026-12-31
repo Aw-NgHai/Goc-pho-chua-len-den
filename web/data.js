@@ -143,7 +143,7 @@ const BOOKS = [
    fx = hiệu ứng: mood, money, rep, unlock (id món), flag (tên route). */
 const GUESTS = [
   { id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, exprs: [] },
-  { id: 'trac_chi_quan', file: 'trac_chi_quan', name: 'Trác Chỉ Quân', alias: '', age: '28 tuổi', job: 'Bác sĩ', desc: 'Trác Chỉ Quân là một nữ bác sĩ ở Quan Châu. Cô ghé tiệm dần dần rồi thành khách quen của Ngữ Ninh.', img: null, exprs: [] },
+  { id: 'trac_chi_quan', file: 'trac_chi_quan', name: 'Trác Chỉ Quân', alias: '', age: '28 tuổi', job: 'Bác sĩ', desc: 'Trác Chỉ Quân là một nữ bác sĩ ở Quan Châu. Cô ghé tiệm dần dần rồi thành khách quen của Ngữ Ninh.', img: null, exprs: [{ id: 'binh_thuong', name: 'Bình thường' }, { id: 'buon', name: 'Buồn' }, { id: 'vui', name: 'Vui' }, { id: 'ngac_nhien', name: 'Ngạc nhiên' }, { id: 'ngai_ngung', name: 'Ngại ngùng' }] },
   { id: 'nguyen_dinh_anh_thi', file: 'nguyen_dinh_anh_thi', name: 'Nguyễn Đình Anh Thi', alias: '', age: '16 tuổi', desc: 'Nguyễn Đình Anh Thi, 16 tuổi, sống gần căn nhà cũ của bà. Cô bé tò mò về người mới dọn về và hay sang xem Ngữ Ninh nấu ăn.', img: null, exprs: [] }
 ];
 
@@ -226,5 +226,84 @@ const STORY = [
     e_coi_mo: { who: '', text: 'Vị khách mỉm cười, viết công thức lên tờ giấy nhỏ. {ten} học thêm món Mì hoành thánh.', choices: [] },
     e_cham_rai: { who: '', text: 'Vị khách gật đầu, vẫn để lại công thức cho {ten}. Mì hoành thánh đã vào sổ.', choices: [] },
     e_that_long: { who: '', text: 'Vị khách vỗ nhẹ vai {ten} rồi để lại công thức. Mì hoành thánh đã vào sổ.', choices: [] },
-    e_khep_kin: { who: '', text: 'Vị khách im lặng, trả tiền rồi đi. Có lẽ lần sau sẽ khác.', choices: [] } } }
+    e_khep_kin: { who: '', text: 'Vị khách im lặng, trả tiền rồi đi. Có lẽ lần sau sẽ khác.', choices: [] } } },
+
+  /* ===== Trác Chỉ Quân: 5 sự kiện theo 5 mức thân thiết (thêm 2026-12-31) =====
+     Mỗi sự kiện mở khi đủ mức thân thiết và sau sự kiện trước. Lựa chọn cộng điểm thân thiết (fx.bondG, fx.bondN) và ghi nhớ (fx.flag). */
+  { id: 'sk_chiquan_1', title: 'Một phần, mang đi', guest: 'trac_chi_quan', time: 'service', when: [{ t: 'day', v: 4 }, { t: 'served', v: 3 }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Chiều xuống, cửa quán bật mở. Một người phụ nữ khoác áo blouse trắng, tay xách túi khám, nhìn quanh như đang tính giờ.', choices: [], next: 'n2' },
+    n2: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Một phần. Mang đi.', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Cô không nhìn thực đơn. Cô liếc đồng hồ treo tường hai lần.', choices: [
+      { text: 'Chị làm bác sĩ ạ? Nhìn chị gấp lắm.', next: 'n4a', fx: { flag: 'cq_hoi_han', bondG: 'trac_chi_quan', bondN: 2 } },
+      { text: '(Im lặng, gói thật cẩn thận, thêm một chai nước.)', next: 'n4b', fx: { flag: 'cq_lang_im', bondG: 'trac_chi_quan', bondN: 4 } }] },
+    n4a: { who: 'trac_chi_quan', expr: 'binh_thuong', text: '...Ừ. Có ca.', choices: [], next: 'n5' },
+    n4b: { who: 'trac_chi_quan', expr: 'ngac_nhien', text: 'Cái này tôi không gọi.', choices: [], next: 'n4c' },
+    n4c: { who: '', text: '{ten} chỉ mỉm cười, không đáp.', choices: [], next: 'n4d' },
+    n4d: { who: 'trac_chi_quan', expr: 'binh_thuong', text: '...Cảm ơn.', choices: [], next: 'n5' },
+    n5: { who: '', text: 'Cô nhận túi đồ ăn, hơi khựng lại vì hơi ấm. Trên túi áo blouse có thẻ tên: Trác Chỉ Quân.', choices: [], next: 'n6' },
+    n6: { who: '', text: 'Cô dừng ở cửa, không quay đầu lại.', choices: [], next: 'n7' },
+    n7: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Mai... quán còn mở không?', choices: [], next: 'n8' },
+    n8: { who: 'nv', text: 'Dạ còn ạ.', choices: [], next: 'n9' },
+    n9: { who: '', text: 'Cửa đóng lại. Mùi thuốc sát trùng còn ở lại một lúc.', choices: [] } } },
+
+  { id: 'sk_chiquan_2', title: 'Cô thiếu ngủ', guest: 'trac_chi_quan', time: 'service', when: [{ t: 'bond', v: 'trac_chi_quan', f: 1 }, { t: 'story', v: 'sk_chiquan_1' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Quán vắng. Chỉ Quân đứng ở cửa, lần này không nhìn đồng hồ. Cô chọn một bàn sát tường.', choices: [], next: 'n2' },
+    n2: { who: 'trac_chi_quan', expr: 'ngai_ngung', text: 'Hôm nay... ăn ở đây.', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Cô ăn chậm, từng thìa, hết sạch bát. Đặt đũa xuống, cô nhìn {ten} lâu hơn bình thường.', choices: [], next: 'n4' },
+    n4: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Cô thiếu ngủ.', choices: [
+      { text: 'Dạ... mấy hôm nay em cũng khó ngủ thật.', next: 'n5a', fx: { flag: 'cq_nhan_met', bondG: 'trac_chi_quan', bondN: 3, mood: 5 } },
+      { text: 'Em ổn mà chị.', next: 'n5b', fx: { flag: 'cq_gat_di', bondG: 'trac_chi_quan', bondN: 2, mood: 2 } }] },
+    n5a: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Quán nhỏ. Không ai ép cô mở sớm.', choices: [], next: 'n6' },
+    n5b: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Ừ. Tôi chỉ nói một lần.', choices: [], next: 'n6' },
+    n6: { who: '', text: 'Cô để lại tiền và một gói trà nhỏ buộc dây gai cạnh bát.', choices: [], next: 'n7' },
+    n7: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Pha lúc tối. Đừng uống quá đặc.', choices: [] } } },
+
+  { id: 'sk_chiquan_3', title: 'Phần ăn bị bỏ dở', guest: 'trac_chi_quan', time: 'service', when: [{ t: 'bond', v: 'trac_chi_quan', f: 2 }, { t: 'story', v: 'sk_chiquan_2' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Chỉ Quân đang ăn dở thì điện thoại rung. Cô nghe máy, sắc mặt đổi.', choices: [], next: 'n2' },
+    n2: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Tôi phải đi. Có người ngã.', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Cô vơ vội túi khám. Bát còn gần đầy, còn bốc khói. Rồi cô đã ở ngoài cửa.', choices: [
+      { text: '(Đặt một phần ấm trong bếp, đậy kỹ.)', next: 'n4a', fx: { flag: 'cq_giu_phan', bondG: 'trac_chi_quan', bondN: 4, mood: 3 } },
+      { text: '(Dọn bát đi, mai nấu bát mới.)', next: 'n4b', fx: { flag: 'cq_don_di', bondG: 'trac_chi_quan', bondN: 1 } }] },
+    n4a: { who: '', text: 'Tối hôm sau, Chỉ Quân quay lại. {ten} đặt bát ấm trước mặt cô.', choices: [], next: 'n5a' },
+    n5a: { who: 'trac_chi_quan', expr: 'ngac_nhien', text: '...Em giữ cho chị?', choices: [], next: 'n6' },
+    n4b: { who: '', text: 'Tối hôm sau, Chỉ Quân quay lại, nhìn chiếc bàn trống rồi ngồi xuống ăn bát mới.', choices: [], next: 'n5b' },
+    n5b: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Ừ. Bàn trống. Là chị bỏ đi trước.', choices: [], next: 'n6' },
+    n6: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Sao em lại về đây?', choices: [
+      { text: 'Em... mệt quá, nên về.', next: 'n7a', fx: { flag: 'cq_ke_chuyen', bondG: 'trac_chi_quan', bondN: 5, mood: 6 } },
+      { text: 'Em về nghỉ một thời gian thôi ạ.', next: 'n7b', fx: { flag: 'cq_chua_ke', bondG: 'trac_chi_quan', bondN: 2 } }] },
+    n7a: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Ừ. Ở đây thì nghỉ được.', choices: [], next: 'n8' },
+    n7b: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Khi nào muốn nói thì nói. Chị nghe.', choices: [], next: 'n8' },
+    n8: { who: '', text: 'Tối đó cô ăn hết bát. Ở cửa, cô quay lại: "Mai chị lại ghé."', choices: [] } } },
+
+  { id: 'sk_chiquan_4', title: 'Ngủ gục', guest: 'trac_chi_quan', time: 'end', when: [{ t: 'bond', v: 'trac_chi_quan', f: 3 }, { t: 'story', v: 'sk_chiquan_3' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Quán sắp đóng. {ten} đang lau bàn thì cửa khẽ mở. Chỉ Quân bước vào, áo blouse nhăn, mắt rã rời.', choices: [], next: 'n2' },
+    n2: { who: 'trac_chi_quan', expr: 'buon', text: 'Còn gì ăn được không?', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Cô ngồi vào bàn quen. {ten} bưng ra một bát cháo nóng. Cô ăn được ba thìa, rồi thìa dừng lại. Đầu cô nghiêng dần, gục xuống cánh tay. Cô đã ngủ.', choices: [
+      { text: '(Tắt bớt đèn, phủ lên vai cô chiếc chăn mỏng.)', next: 'n4a', fx: { flag: 'cq_de_ngu', bondG: 'trac_chi_quan', bondN: 6, mood: 8 } },
+      { text: 'Chị ơi, về nhà ngủ đi ạ.', next: 'n4b', fx: { flag: 'cq_danh_thuc', bondG: 'trac_chi_quan', bondN: 2, mood: 2 } }] },
+    n4a: { who: '', text: 'Một tiếng trôi qua. {ten} ngồi đọc sổ công thức của bà, thỉnh thoảng nhìn sang. Chỉ Quân tỉnh dậy, thấy chiếc chăn trên vai.', choices: [], next: 'n5' },
+    n4b: { who: '', text: 'Chỉ Quân giật mình tỉnh, không đứng lên ngay.', choices: [], next: 'n5' },
+    n5: { who: 'trac_chi_quan', expr: 'ngai_ngung', text: '...Chị ngủ quên mất.', choices: [], next: 'n6' },
+    n6: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Cả phố này chị biết từ nhỏ. Ai ốm, nhà ở đâu, chị đều biết.', choices: [], next: 'n7' },
+    n7: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Có lần chị định đi học thêm ở Vân Trạch. Rồi nghĩ: nếu chị đi, đêm nào có người sốt cao, ai gõ cửa?', choices: [], next: 'n8' },
+    n8: { who: 'trac_chi_quan', expr: 'buon', text: 'Thế là ở lại. Không hối hận. Chỉ là lâu rồi chị quên mất mình cũng cần nghỉ.', choices: [
+      { text: 'Ở đây chị cứ nghỉ. Em luôn để phần ấm.', next: 'n9', fx: { bondG: 'trac_chi_quan', bondN: 4, mood: 5 } },
+      { text: 'Chị đã làm rất nhiều rồi.', next: 'n9', fx: { bondG: 'trac_chi_quan', bondN: 4, mood: 5 } }] },
+    n9: { who: '', text: 'Cô gật đầu thật khẽ. Quán yên, chỉ còn tiếng đèn lồng đung đưa ngoài hiên.', choices: [] } } },
+
+  { id: 'sk_chiquan_5', title: 'Ngày nghỉ đầu tiên', guest: 'trac_chi_quan', time: 'service', when: [{ t: 'bond', v: 'trac_chi_quan', f: 4 }, { t: 'story', v: 'sk_chiquan_4' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Chiều nay Chỉ Quân vào quán tay không. Không áo blouse, không túi khám, chỉ một chiếc áo len mỏng màu be. {ten} suýt không nhận ra.', choices: [], next: 'n2' },
+    n2: { who: 'trac_chi_quan', expr: 'vui', text: 'Hôm nay chị nghỉ.', choices: [
+      { text: 'Thật ạ? Lần đầu em thấy chị nghỉ!', next: 'n3', fx: { bondG: 'trac_chi_quan', bondN: 4 } },
+      { text: 'Chị ngồi chỗ quen nhé, em mang ra.', next: 'n3', fx: { bondG: 'trac_chi_quan', bondN: 4 } }] },
+    n3: { who: '', text: 'Cô ngồi rất lâu. Rồi tự đứng dậy, xắn tay áo, ra bồn rửa chồng bát.', choices: [], next: 'n4' },
+    n4: { who: 'trac_chi_quan', expr: 'vui', text: 'Tay chị khâu được vết thương, rửa được cái bát.', choices: [], next: 'n5' },
+    n5: { who: '', text: 'Lần đầu {ten} thấy cô cười.', choices: [], next: 'n6' },
+    n6: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Đóng quán rồi, đi với chị một chỗ.', choices: [], next: 'n7' },
+    n7: { who: '', text: 'Họ đi qua con ngõ cuối phố, lên những bậc đá phủ rêu sau chợ, đến một chỗ nhìn xuống cả Quan Châu.', choices: [], next: 'n8' },
+    n8: { who: 'trac_chi_quan', expr: 'binh_thuong', text: 'Hồi nhỏ chị hay trốn lên đây. Chưa ai biết, ngoài chị.', choices: [
+      { text: 'Em rất vui vì chị cho em biết.', next: 'n10', fx: { bondG: 'trac_chi_quan', bondN: 6, mood: 10 } },
+      { text: 'Chị tin em thế ạ?', next: 'n9', fx: { bondG: 'trac_chi_quan', bondN: 6, mood: 10 } }] },
+    n9: { who: 'trac_chi_quan', expr: 'vui', text: 'Chị không biết nữa. Nhưng muốn chỉ cho em.', choices: [], next: 'n10' },
+    n10: { who: '', text: 'Đèn đường lần lượt sáng lên. Hai người ngồi im, và không ai thấy cần phải nói gì.', choices: [] } } }
 ];
