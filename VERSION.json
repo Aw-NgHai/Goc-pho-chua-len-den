@@ -1,4 +1,4 @@
 {
- "version": "2026.12.31-13",
- "notes": "Xưởng > Sự kiện có nút Chơi thử: xem thử sự kiện ngay, không ghi gì vào game."
+ "version": "2026.12.31-14",
+ "notes": "Chơi thử sự kiện: cuối sự kiện vẫn hiện ảnh kỷ niệm (không lưu vào Album)."
 }

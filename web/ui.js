@@ -428,7 +428,7 @@ function modal() {
   } else if (m.type === 'evresult') {
     body = (m.mem ? memCard(m.mem, 'Ảnh kỷ niệm mới') : '<h2>' + esc(T(m.title)) + '</h2>')
       + (m.list.length ? '<p>' + m.list.map(g => '<span class="tag ok">' + esc(g) + '</span>').join(' ') + '</p>' : '')
-      + (m.mem ? '<p class="empty">Ảnh đã được cất vào tab Album.</p>' : '') + '<button class="btn coral big" data-act="evok">Tiếp tục</button>';
+      + (m.test ? '<p class="empty"><span class="tag no">CHƠI THỬ</span> Ảnh chưa được cất vào Album, không ghi gì vào game.</p>' : m.mem ? '<p class="empty">Ảnh đã được cất vào tab Album.</p>' : '') + '<button class="btn coral big" data-act="evok">Tiếp tục</button>';
   } else if (m.type === 'memview') {
     const a = S.album[m.i], e = a && by(STORY, a.e), mm = a && e && memInfo(e, a.k);
     body = mm ? memCard(mm, e.title) + '<p class="empty">' + esc(memDate(a.d)) + '</p><button class="btn coral big" data-act="closemodal">Đóng</button>' : '<button class="btn coral big" data-act="closemodal">Đóng</button>';
@@ -533,7 +533,7 @@ function doSleep() {
 /* sang câu kế tiếp của sự kiện; hết câu thì kết thúc sự kiện */
 function evGo(m, e, next, endKey) {
   if (next && Game.evFlow(e).nodes[next]) { m.node = next; return; }
-  if (m.test) { UI.modal = null; toast('Đã chơi thử xong. Không ghi gì vào game.'); return; }   /* chơi thử từ Xưởng: không áp thưởng, cờ, Album */
+  if (m.test) { const tm = memInfo(e, endKey); if (tm) { UI.modal = { type: 'evresult', title: e.title, list: [], mem: tm, test: true }; } else { UI.modal = null; toast('Đã chơi thử xong. Không ghi gì vào game.'); } return; }   /* chơi thử từ Xưởng: không áp thưởng, cờ, Album */
   const list = Game.finishEvent(S, e, m.picks, endKey);
   const mem = memInfo(e, endKey);
   S.storyQueue.shift();
