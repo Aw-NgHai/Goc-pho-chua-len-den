@@ -76,7 +76,7 @@ function storyList() {
       + '<p><b>Khi:</b> ' + esc((e.when || []).map(condText).join(' và ') || 'luôn') + '</p>'
       + '<p><b>Lúc nào:</b> ' + esc(tm ? tm[1] : '') + '</p>'
       + '<p><b>Thưởng:</b> ' + esc(rewardText(e.reward)) + '</p><p class="empty2">' + esc(evFirstText(e).slice(0, 140)) + '</p>'
-      + '<div class="row"><button class="btn small" data-act="wsstoryedit" data-id="' + esc(e.id) + '">Sửa</button>'
+      + '<div class="row"><button class="btn small leaf" data-act="wsstorytest" data-id="' + esc(e.id) + '">Chơi thử</button><button class="btn small" data-act="wsstoryedit" data-id="' + esc(e.id) + '">Sửa</button>'
       + (custom ? '<button class="btn small ghost" data-act="wsstorydel" data-id="' + esc(e.id) + '">Xóa</button>' : '') + '</div></div>';
   }).join('');
   const locked = RECIPES.filter(r => STORY.some(e => e.reward && (e.reward.recipes || []).includes(r.id))).map(r => r.name)
@@ -258,6 +258,8 @@ Object.assign(WS_HANDLERS, {
   wsstorynew: () => { UI.form = newStoryForm(); },
   /* phần mở đầu của game: sự kiện xảy ra ngay sau khi đặt tên, ở đầu ngày 1 */
   wsstoryintro: () => { const f = newStoryForm(); f.d.title = 'Mở đầu'; f.d.time = 'start'; f.d.when = [newCond('day')]; f.d.when[0].v = 1; UI.form = f; toast('Đã điền sẵn: xảy ra đầu ngày 1, ngay sau khi đặt tên. Bạn chỉ cần soạn lời thoại.'); },
+  wsstorytest: d => { const e = by(STORY, d.id); if (!e) return; UI.modal = { type: 'event', id: e.id, node: Game.evFlow(e).start, picks: [], test: true }; },
+  evtestexit: () => { UI.modal = null; },
   wsstoryedit: d => { UI.form = storyFormFrom(by(STORY, d.id)); },
   wsstorydel: async d => { try { await Workshop.deleteStory(d.id); toast('Đã xóa sự kiện.'); } catch (e) { toast(e.message, true); } },
   wscondadd: () => { UI.form.d.when.push(newCond('day')); },

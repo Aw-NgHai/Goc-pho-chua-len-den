@@ -424,7 +424,7 @@ function modal() {
       : (node.choices || []).length
       ? node.choices.map((c, i) => '<button class="btn choice" data-act="evchoice" data-i="' + i + '">' + esc(T(c.text)) + '</button>').join('')
       : '<button class="btn coral big" data-act="evnext">Tiếp tục</button>';
-    body = (bg ? '<img class="ev-bg" src="' + esc(bg) + '" alt="">' : '') + head + paras + ch;
+    body = (m.test ? '<p class="empty2"><span class="tag no">CHƠI THỬ</span> Không ghi gì vào game. <button class="btn small ghost" data-act="evtestexit">Thoát</button></p>' : '') + (bg ? '<img class="ev-bg" src="' + esc(bg) + '" alt="">' : '') + head + paras + ch;
   } else if (m.type === 'evresult') {
     body = (m.mem ? memCard(m.mem, 'Ảnh kỷ niệm mới') : '<h2>' + esc(T(m.title)) + '</h2>')
       + (m.list.length ? '<p>' + m.list.map(g => '<span class="tag ok">' + esc(g) + '</span>').join(' ') + '</p>' : '')
@@ -533,6 +533,7 @@ function doSleep() {
 /* sang câu kế tiếp của sự kiện; hết câu thì kết thúc sự kiện */
 function evGo(m, e, next, endKey) {
   if (next && Game.evFlow(e).nodes[next]) { m.node = next; return; }
+  if (m.test) { UI.modal = null; toast('Đã chơi thử xong. Không ghi gì vào game.'); return; }   /* chơi thử từ Xưởng: không áp thưởng, cờ, Album */
   const list = Game.finishEvent(S, e, m.picks, endKey);
   const mem = memInfo(e, endKey);
   S.storyQueue.shift();
