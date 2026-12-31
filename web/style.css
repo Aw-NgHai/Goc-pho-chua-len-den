@@ -657,3 +657,14 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .cook-mark { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; background: #fff; border-radius: 4px; box-shadow: 0 0 8px #fff; }
 .cook-info { min-height: 28px; margin-top: 8px; font-weight: 600; }
 .cv { font-size: 1.3rem; } .cv.v3 { color: #2f9a2a; } .cv.v2 { color: #6b9a1a; } .cv.v1 { color: #b9770e; } .cv.v0 { color: #c0392b; }
+
+/* ===== CẢNH DỌN NHÀ, RỬA BÁT ===== */
+#choreov .veil { z-index: 90; }
+.chorebox { max-width: 560px; text-align: center; }
+.chore-stage { position: relative; height: 260px; border-radius: 12px; border: 3px solid #5a3a1c; background: linear-gradient(180deg, #d9c7a0, #b89c70); background-size: cover; background-position: center; overflow: hidden; touch-action: none; user-select: none; margin: 8px 0; }
+.dirt { position: absolute; width: 74px; height: 62px; margin: -31px 0 0 -37px; border-radius: 48% 52% 45% 55%; background: radial-gradient(circle at 40% 40%, #5b4026, #2f2012); box-shadow: 0 0 10px rgba(0,0,0,.5); cursor: pointer; transition: transform .1s, opacity .1s; }
+.dirt.gone { pointer-events: none; }
+.plates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; height: 100%; align-items: center; padding: 12px; cursor: pointer; }
+.plate { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 55%, #e7ecef 56%, #cfd8dc); border: 3px solid #9aa7ae; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,.4); opacity: .55; }
+.plate.cur { opacity: 1; outline: 4px solid #e6a817; } .plate.done { opacity: 1; border-color: #4f9a3a; }
+.plate .foam { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #8a6a3a, #4a3418); transition: opacity .08s; }

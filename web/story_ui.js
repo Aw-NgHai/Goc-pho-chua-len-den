@@ -32,7 +32,7 @@ function storyFormFrom(e) {
   order.forEach(k => { map[k] = nextKey(); });
   const nodes = order.map(k => {
     const n = flow.nodes[k];
-    return { key: map[k], who: n.who || '', expr: n.expr || '', bg: n.bg || '', cookR: n.cook || '', text: n.text || '', next: n.next ? map[n.next] || '' : '',
+    return { key: map[k], who: n.who || '', expr: n.expr || '', bg: n.bg || '', cookR: n.cook || (n.chore ? 'chore:' + n.chore : ''), bgB: n.bgB || '', bgA: n.bgA || '', text: n.text || '', next: n.next ? map[n.next] || '' : '',
       choices: (n.choices || []).map(c => { const fx = c.fx || {};
         return { text: c.text || '', next: c.next ? map[c.next] || '' : '', mood: fx.mood || 0, money: fx.money || 0, rep: fx.rep || 0, unlock: fx.unlock || '', flag: fx.flag || '', bondG: fx.bondG || '', bondN: fx.bondN || 0 }; }) };
   });
@@ -40,7 +40,7 @@ function storyFormFrom(e) {
     bgs: (e.bgs || []).map(x => ({ id: x.id, name: x.name })), nodes, mem: Object.assign({}, e.memories || {}),
     reward: { recipes: (e.reward && e.reward.recipes || []).slice(), items: (e.reward && e.reward.items || []).slice(), mood: e.reward && e.reward.mood || 0, money: e.reward && e.reward.money || 0 } } };
 }
-const blankNode = who => ({ key: nextKey(), who: who || '', expr: '', bg: '', cookR: '', text: '', next: '', choices: [] });
+const blankNode = who => ({ key: nextKey(), who: who || '', expr: '', bg: '', cookR: '', bgB: '', bgA: '', text: '', next: '', choices: [] });
 const cookChoices = () => [Object.assign(blankChoice(), { text: 'Nấu tốt' }), Object.assign(blankChoice(), { text: 'Nấu dở' })];
 const blankChoice = () => ({ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', flag: '', bondG: '', bondN: 0 });
 const newStoryForm = () => ({ type: 'story', isNew: true, d: { id: Workshop.uid('sk'), title: '', guest: '', time: 'any', when: [newCond('day')], bgs: [], mem: {}, nodes: [blankNode()], reward: { recipes: [], items: [], mood: 0, money: 0 } } });
@@ -126,7 +126,7 @@ function nodeEdit(d, n, i) {
   const whoSel = '<select data-en="' + i + '" data-enf="who">' + opt('', 'Lời kể (không có người nói)', n.who) + opt('nv', 'Nhân vật chính', n.who) + GUESTS.map(x => opt(x.id, x.name, n.who)).join('') + '</select>';
   const choices = n.choices.map((c, j) => {
     const id = i + '.' + j;
-    const head = n.cookR ? '<div class="choice-edit" data-cookrow="1"><h4>' + (j === 0 ? 'Khi nấu tốt' : 'Khi nấu dở') + '</h4>'
+    const head = n.cookR ? '<div class="choice-edit" data-cookrow="1"><h4>' + (j === 0 ? 'Khi làm tốt' : 'Khi làm dở') + '</h4>'
       : '<div class="choice-edit" data-df="choices:' + i + '" data-di="' + j + '">' + dragHandle() + '<label>Lựa chọn của người chơi<input type="text" data-ec="' + id + '" data-ecf="text" value="' + esc(c.text) + '"></label>';
     return head
       + '<label>Sau lựa chọn này<select data-ec="' + id + '" data-ecf="next">' + opt('', 'Kết thúc sự kiện', c.next) + others.map(x => opt(x.key, 'Sang ' + label(x.key).toLowerCase(), c.next)).join('') + '</select></label>'
@@ -139,8 +139,11 @@ function nodeEdit(d, n, i) {
       + '<label>Ghi nhớ lựa chọn này (tên ngắn, để làm điều kiện cho sự kiện sau, có thể bỏ trống)<input type="text" data-ec="' + id + '" data-ecf="flag" maxlength="30" value="' + esc(c.flag) + '"></label>'
       + (n.cookR ? '' : '<button class="btn small ghost" data-act="wsevchoicedel" data-i="' + i + '" data-j="' + j + '">Bỏ lựa chọn này</button>') + '</div>';
   }).join('');
-  const kindSel = '<label>Loại câu<select data-en="' + i + '" data-enf="cookR">' + opt('', 'Câu thoại thường', n.cookR) + RECIPES.map(r => opt(r.id, 'Cảnh nấu: ' + r.name, n.cookR)).join('') + '</select></label>'
-    + (n.cookR ? '<p class="empty2">Người chơi tự tay nấu món này (cắt, xào, hấp...) không tốn nguyên liệu và không ra phần bán. Nấu tốt đi theo đường thứ nhất, nấu dở đi theo đường thứ hai. Điểm tính là tốt khi trung bình các bước từ ' + Math.round(COOK_PASS * 100) + '% trở lên.</p>' : '');
+  const kindSel = '<label>Loại câu<select data-en="' + i + '" data-enf="cookR">' + opt('', 'Câu thoại thường', n.cookR) + opt('chore:clean', 'Cảnh dọn nhà', n.cookR) + opt('chore:wash', 'Cảnh rửa bát', n.cookR) + RECIPES.map(r => opt(r.id, 'Cảnh nấu: ' + r.name, n.cookR)).join('') + '</select></label>'
+    + (/^chore:/.test(n.cookR || '') ? '<p class="empty2">Người chơi tự tay ' + (n.cookR === 'chore:wash' ? 'rửa bát' : 'dọn nhà') + ', không đổi trạng thái nhà thật. Làm sạch tốt đi theo đường thứ nhất, làm dở đi theo đường thứ hai. Ảnh trước và sau chọn từ các ảnh nền của sự kiện.</p>'
+      + '<label>Ảnh trước khi làm<select data-en="' + i + '" data-enf="bgB">' + opt('', 'Không có ảnh', n.bgB) + d.bgs.map(x => opt(x.id, x.name, n.bgB)).join('') + '</select></label>'
+      + '<label>Ảnh sau khi làm<select data-en="' + i + '" data-enf="bgA">' + opt('', 'Không có ảnh', n.bgA) + d.bgs.map(x => opt(x.id, x.name, n.bgA)).join('') + '</select></label>' : '')
+    + (n.cookR && !/^chore:/.test(n.cookR) ? '<p class="empty2">Người chơi tự tay nấu món này (cắt, xào, hấp...) không tốn nguyên liệu và không ra phần bán. Nấu tốt đi theo đường thứ nhất, nấu dở đi theo đường thứ hai. Điểm tính là tốt khi trung bình các bước từ ' + Math.round(COOK_PASS * 100) + '% trở lên.</p>' : '');
   return '<div class="node-edit" data-df="nodes" data-di="' + i + '"><h3>' + dragHandle() + label(n.key) + (i === 0 ? ' (mở đầu)' : '') + '</h3>'
     + '<label>Ai nói' + whoSel + '</label>'
     + kindSel
@@ -211,12 +214,13 @@ async function saveStoryForm() {
     if (!text) return toast('Câu số ' + (i + 1) + ' chưa có lời thoại.', true);
     const o = { who: n.who || '', text, choices: [] };
     if (n.cookR && by(RECIPES, n.cookR) && n.choices.length === 2) o.cook = n.cookR;
+    if (/^chore:(clean|wash)$/.test(n.cookR || '') && n.choices.length === 2) { o.chore = n.cookR.slice(6); if (n.bgB && bgIds.includes(n.bgB)) o.bgB = n.bgB; if (n.bgA && bgIds.includes(n.bgA)) o.bgA = n.bgA; }
     if (n.expr && gexp(n.who).includes(n.expr)) o.expr = n.expr;
     if (n.bg && bgIds.includes(n.bg)) o.bg = n.bg;
     if (!n.choices.length) { if (n.next && remap[n.next]) o.next = remap[n.next]; }
     for (let j = 0; j < n.choices.length; j++) {
       const c = n.choices[j], ct = String(c.text || '').trim();
-      if (!ct && !o.cook) return toast('Câu số ' + (i + 1) + ', lựa chọn ' + (j + 1) + ' chưa có chữ.', true);
+      if (!ct && !o.cook && !o.chore) return toast('Câu số ' + (i + 1) + ', lựa chọn ' + (j + 1) + ' chưa có chữ.', true);
       const ch = { text: ct || (j === 0 ? 'Nấu tốt' : 'Nấu dở') }; if (c.next && remap[c.next]) ch.next = remap[c.next];
       const fx = {};
       if (+c.mood) fx.mood = Math.round(+c.mood); if (+c.money) fx.money = Math.round(+c.money); if (+c.rep) fx.rep = Math.round(+c.rep);

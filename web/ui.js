@@ -417,7 +417,8 @@ function modal() {
     const paras = String(T(node.text || '')).split(/\n+/).filter(Boolean).map(t => '<p>' + esc(t) + '</p>').join('');
     const head = g ? '<div class="speaker">' + pic(guestPic(g, node.expr), g.name) + '<h2>' + esc(g.name) + '</h2></div>'
       : who === 'nv' ? '<h2 class="ev-who">' + esc(S.name || DEFAULT_NAME) + '</h2>' : '<h2 class="ev-title">' + esc(T(e.title)) + '</h2>';
-    const ch = node.cook && by(RECIPES, node.cook)
+    const ch = node.chore ? '<p class="empty2">Cảnh: ' + choreName(node.chore).toLowerCase() + '.</p><button class="btn coral big" data-act="evchore">Bắt đầu ' + choreName(node.chore).toLowerCase() + '</button>'
+      : node.cook && by(RECIPES, node.cook)
       ? '<p class="empty2">Cảnh nấu: ' + esc(by(RECIPES, node.cook).name) + '.</p><button class="btn coral big" data-act="evcook">Bắt đầu nấu ' + esc(by(RECIPES, node.cook).name) + '</button>'
       : (node.choices || []).length
       ? node.choices.map((c, i) => '<button class="btn choice" data-act="evchoice" data-i="' + i + '">' + esc(T(c.text)) + '</button>').join('')
@@ -591,7 +592,7 @@ const handlers = {
   },
   resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = { type: 'name' }; }
 };
-Object.assign(handlers, COOK_HANDLERS, TUT_HANDLERS, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
+Object.assign(handlers, COOK_HANDLERS, CHORE_HANDLERS, TUT_HANDLERS, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('evlog')) UI.evlogOpen = e.target.open; }, true);
 document.addEventListener('input', e => { if (e.target.id === 'nameinput') UI.nameDraft = e.target.value; });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameinput') { e.preventDefault(); const b = $app.querySelector('[data-act=setname]'); if (b) b.click(); } });

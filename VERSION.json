@@ -1,4 +1,4 @@
 {
- "version": "2026.12.31-5",
- "notes": "Nấu thao tác chỉ còn trong sự kiện: thêm loại câu Cảnh nấu trong Xưởng (nấu tốt hay dở rẽ hai nhánh, có thưởng và ghi nhớ). Tab Bếp chỉ còn nút Nấu nhanh."
+ "version": "2026.12.31-6",
+ "notes": "Thêm cảnh dọn nhà và rửa bát trong sự kiện (rẽ nhánh tốt hoặc dở, ảnh trước và sau chọn trong Xưởng)."
 }
