@@ -88,6 +88,20 @@ const ITEMS = [
   { id: 'hanh_la',   name: 'Hành lá',    source: 'garden', desc: 'Hành lá mọc nhanh, cắt xong lại mọc. Món nào cũng cần một nhúm.' },
   { id: 'rau_thom',  name: 'Rau thơm',   source: 'garden', desc: 'Rau thơm cho mùi dậy lên. Hợp với món cuốn.' },
   { id: 'trung',     name: 'Trứng gà',   source: 'coop', desc: 'Trứng gà do gà nhà đẻ. Cho gà ăn hôm nay, sáng mai có trứng.' },
+  { id: 'banh_mi', name: 'Bánh mì', source: 'market', price: 5, desc: 'Ổ bánh mì vỏ giòn, ruột xốp. Ăn kèm nước sốt hay nhân mặn đều hợp.' },
+  { id: 'banh_pho', name: 'Bánh phở', source: 'market', price: 5, desc: 'Sợi bánh phở trắng mềm, bản to. Nền của tô phở nóng.' },
+  { id: 'nui', name: 'Nui', source: 'market', price: 5, desc: 'Nui ống uốn cong, nấu nhanh, xào hay nấu nước đều được.' },
+  { id: 'thit_bo', name: 'Thịt bò', source: 'market', price: 14, desc: 'Thịt bò tươi, dùng thái lát mỏng cho phở hay xào nhanh trên lửa lớn.' },
+  { id: 'thit_ga', name: 'Thịt gà', source: 'market', price: 10, desc: 'Thịt gà ta chắc thịt, luộc lên ngọt nước.' },
+  { id: 'nam_huong', name: 'Nấm hương', source: 'market', price: 8, desc: 'Nấm hương khô thơm, ngâm mềm rồi mới nấu. Thêm vị đậm cho nước dùng.' },
+  { id: 'dau_hu', name: 'Đậu hũ', source: 'market', price: 4, desc: 'Đậu hũ trắng mềm, chiên vàng hay thả vào nước dùng đều ngon.' },
+  { id: 'dau_phong', name: 'Đậu phộng', source: 'market', price: 5, desc: 'Đậu phộng rang giã nhỏ, rắc lên món để thêm bùi.' },
+  { id: 'nuoc_tuong', name: 'Nước tương lên men', source: 'market', price: 6, desc: 'Nước tương ủ lâu ngày, màu nâu đậm, vị mặn dịu và thơm.' },
+  { id: 'gung', name: 'Gừng', source: 'market', price: 4, desc: 'Củ gừng thơm cay, khử mùi tanh và làm ấm bụng.' },
+  { id: 'dau_xanh', name: 'Đậu xanh', source: 'market', price: 5, desc: 'Đậu xanh đã tách vỏ, nấu lên bở và thơm. Nền của các món chè.' },
+  { id: 'khoai', name: 'Khoai', source: 'market', price: 5, desc: 'Khoai lang và khoai môn, nấu chè thì mềm dẻo, ngọt bùi.' },
+  { id: 'nuoc_cot_dua', name: 'Nước cốt dừa', source: 'market', price: 6, desc: 'Nước cốt dừa béo ngậy, rưới lên chè cho thơm.' },
+  { id: 'ca_chua', name: 'Cà chua', source: 'garden', desc: 'Cà chua chín đỏ, chua ngọt tự nhiên. Trồng được vào mùa ấm.' },
   { id: 'tom',       name: 'Tôm',        source: 'pond', sell: 8, desc: 'Tôm nhỏ câu được ở ao. Dùng nấu hoặc đem bán lại.' },
   { id: 'ca',        name: 'Cá',         source: 'pond', sell: 12, desc: 'Cá câu được ở ao, mùa đông ít hơn. Có thể đem bán lại.' }
 ];
@@ -98,7 +112,8 @@ const START_INV = { gao_nep: 4, hanh_la: 2, trung: 2, banh_trang: 2, bun: 2, rau
 const CROPS = [
   { id: 'cai_thia', name: 'Cải thìa', seasons: ['xuan', 'thu', 'dong'],       days: 3, yield: 2, seed: 3, best: ['dong'] },
   { id: 'hanh_la',  name: 'Hành lá',  seasons: ['xuan', 'ha', 'thu', 'dong'], days: 2, yield: 3, seed: 2, best: ['xuan'] },
-  { id: 'rau_thom', name: 'Rau thơm', seasons: ['xuan', 'ha', 'thu'],         days: 2, yield: 2, seed: 3, best: ['ha'] }
+  { id: 'rau_thom', name: 'Rau thơm', seasons: ['xuan', 'ha', 'thu'],         days: 2, yield: 2, seed: 3, best: ['ha'] },
+  { id: 'ca_chua',  name: 'Cà chua',  seasons: ['xuan', 'ha', 'thu'],         days: 4, yield: 2, seed: 4, best: ['ha'] }
 ];
 
 const COOP = { feedCost: 2, eggs: 2, streak: 3 };
@@ -143,13 +158,40 @@ const RECIPES = [
   { id: 'tra_sua', desc: 'Trà sữa phủ kem phô mai khè lửa. Trang công thức cuối cùng bà giấu dưới gối.', name: 'Trà sữa kem phô mai', warm: -1, cook: [{ a: 'luoc', t: 'Nấu trà đen' }, { a: 'tron', t: 'Trộn sữa và trân châu' }, { a: 'nuong', t: 'Khè lửa kem phô mai' }], price: 40, seasons: ['xuan', 'ha', 'thu', 'dong'],
     needs: { tra_den: 1, sua: 1, tran_chau: 1, kem_pho_mai: 1 }, img: null, how: 'Dọn phòng của bà để tìm thấy.' },
   { id: 'chao_trang_trung_muoi', desc: 'Bát cháo trắng nấu nhừ, thêm nửa quả trứng muối lòng đào, hành lá và chút hành phi. Món Anh Thi tự tay nấu lần đầu.', name: 'Cháo trắng trứng muối', warm: 1, cook: [{ a: 'cat', t: 'Thái hành lá' }, { a: 'luoc', t: 'Nấu cháo cho nhừ' }, { a: 'tron', t: 'Thêm trứng muối, hành lá, bày ra bát' }], price: 30, seasons: ['xuan', 'ha', 'thu', 'dong'],
-    needs: { gao_te: 1, trung_muoi: 1, hanh_la: 1 }, img: null, how: 'Anh Thi nấu lần đầu cùng Ngữ Ninh trong một buổi chiều ở quán.' }
+    needs: { gao_te: 1, trung_muoi: 1, hanh_la: 1 }, img: null, how: 'Anh Thi nấu lần đầu cùng Ngữ Ninh trong một buổi chiều ở quán.' },
+  { id: 'banh_mi_xiu_mai', desc: 'Những viên xíu mại thịt heo sốt cà chua nóng hổi, ăn kèm bánh mì giòn để chấm.', name: 'Bánh mì xíu mại', warm: 1, cook: [{ a: 'cat', t: 'Thái hành lá và cà chua' }, { a: 'hap', t: 'Hấp xíu mại cho chín mềm' }, { a: 'tron', t: 'Rưới sốt, bày bánh mì kèm bên' }], price: 36, seasons: ['xuan', 'thu', 'dong'],
+    needs: { banh_mi: 1, thit: 1, ca_chua: 1, hanh_la: 1 }, img: null, how: 'Mua sách ở chợ (70 xu).' },
+  { id: 'bun_moc', desc: 'Tô bún nước trong, mọc viên nấm hương, giò thái lát và sườn mềm. Vị thanh mà đậm.', name: 'Bún mọc', warm: 1, cook: [{ a: 'cat', t: 'Thái giò và nấm' }, { a: 'luoc', t: 'Nấu nước dùng và mọc' }, { a: 'tron', t: 'Bày bún, mọc, giò ra tô' }], price: 46, seasons: ['xuan', 'thu', 'dong'],
+    needs: { bun: 1, thit: 2, nam_huong: 1, hanh_la: 1 }, img: null, how: 'Mua sách ở chợ (90 xu).' },
+  { id: 'bun_rieu', desc: 'Bún riêu nước chua ngọt màu cà chua, riêu tôm xốp, đậu hũ chiên vàng, ăn kèm rau sống và mắm tôm.', name: 'Bún riêu', warm: 1, cook: [{ a: 'cat', t: 'Thái cà chua và hành' }, { a: 'xao', t: 'Xào cà chua, đậu hũ lên màu' }, { a: 'luoc', t: 'Nấu riêu với nước dùng' }, { a: 'tron', t: 'Chan nước, bày bún' }], price: 50, seasons: ['xuan', 'thu', 'dong'],
+    needs: { bun: 1, tom: 1, ca_chua: 1, dau_hu: 1, hanh_la: 1 }, img: null, how: 'Mua sách ở chợ (100 xu).' },
+  { id: 'bun_thit_nuong', desc: 'Bún tươi, thịt nướng thơm, chả giò vàng giòn, rau sống và đậu phộng, chan nước mắm chua ngọt.', name: 'Bún thịt nướng', warm: -1, cook: [{ a: 'cat', t: 'Thái thịt và rau sống' }, { a: 'nuong', t: 'Nướng thịt cho thơm cháy cạnh' }, { a: 'tron', t: 'Bày bún, rau, rắc đậu phộng' }], price: 52, seasons: ['xuan', 'ha', 'thu'],
+    needs: { bun: 1, thit: 2, rau_thom: 1, dau_phong: 1, banh_trang: 1 }, img: null, how: 'Mua sách ở chợ (100 xu).' },
+  { id: 'ca_hap_nuoc_tuong_len_men', desc: 'Cá câu ở ao hấp gừng, rưới nước tương lên men đậm đà. Món mâm cơm bà hay làm khi nhà có khách.', name: 'Cá hấp nước tương lên men', warm: 1, cook: [{ a: 'cat', t: 'Thái gừng, hành, ớt' }, { a: 'hap', t: 'Hấp cá cho chín tới' }, { a: 'tron', t: 'Rưới nước tương nóng, rắc hành' }], price: 60, seasons: ['xuan', 'thu', 'dong'],
+    needs: { ca: 1, nuoc_tuong: 1, gung: 1, hanh_la: 1 }, img: null, how: 'Mua sách ở chợ (130 xu).' },
+  { id: 'che_ba_ba', desc: 'Chè ngọt dịu nấu từ đậu xanh, khoai và nước cốt dừa, thơm mùi lá dứa. Ăn ấm vào ngày se lạnh.', name: 'Chè ba ba', warm: 1, cook: [{ a: 'luoc', t: 'Nấu đậu xanh cho bở' }, { a: 'luoc', t: 'Nấu khoai cho mềm' }, { a: 'tron', t: 'Múc ra bát, rưới nước cốt dừa' }], price: 34, seasons: ['xuan', 'thu', 'dong'],
+    needs: { dau_xanh: 1, khoai: 1, nuoc_cot_dua: 1 }, img: null, how: 'Mua sách ở chợ (60 xu).' },
+  { id: 'nui_xao_bo', desc: 'Nui xào bò mềm với cà chua và cải thìa, ăn kèm tương ớt cay nhẹ.', name: 'Nui xào bò', warm: 1, cook: [{ a: 'cat', t: 'Thái bò và cà chua' }, { a: 'xao', t: 'Xào bò lửa lớn' }, { a: 'xao', t: 'Xào nui với rau' }, { a: 'tron', t: 'Bày ra đĩa' }], price: 56, seasons: ['xuan', 'ha', 'thu', 'dong'],
+    needs: { nui: 1, thit_bo: 1, ca_chua: 1, cai_thia: 1 }, img: null, how: 'Mua sách ở chợ (110 xu).' },
+  { id: 'pho_bo', desc: 'Tô phở bò nước trong ngọt xương, bò tái và gầu, rau thơm, giá, chanh ớt. Món sáng lạnh kinh điển.', name: 'Phở bò', warm: 1, cook: [{ a: 'cat', t: 'Thái bò và hành' }, { a: 'luoc', t: 'Chần bánh phở, nấu nước dùng' }, { a: 'tron', t: 'Xếp bò, rau thơm lên tô' }], price: 58, seasons: ['thu', 'dong', 'xuan'],
+    needs: { banh_pho: 1, thit_bo: 1, hanh_la: 1, rau_thom: 1 }, img: null, how: 'Mua sách ở chợ (140 xu).' },
+  { id: 'pho_ga', desc: 'Phở gà nước trong vàng nhạt, thịt gà xé mềm, da vàng bóng, chấm muối tiêu chanh.', name: 'Phở gà', warm: 1, cook: [{ a: 'cat', t: 'Xé gà, thái hành' }, { a: 'luoc', t: 'Luộc gà, chần bánh phở' }, { a: 'tron', t: 'Xếp gà, rau thơm lên tô' }], price: 50, seasons: ['thu', 'dong', 'xuan'],
+    needs: { banh_pho: 1, thit_ga: 1, hanh_la: 1, rau_thom: 1 }, img: null, how: 'Mua sách ở chợ (120 xu).' }
 ];
 const START_RECIPES = ['xoi_nep_nuong', 'goi_cuon'];
 const PORTIONS_PER_BATCH = 3;
 
 const BOOKS = [
-  { id: 'sach_mi', name: 'Sách "Mì và hoành thánh"', price: 80, unlock: 'mi_hoanh_thanh' }
+  { id: 'sach_mi', name: 'Sách "Mì và hoành thánh"', price: 80, unlock: 'mi_hoanh_thanh' },
+  { id: 'sach_banh_mi_xiu_mai', name: 'Sách "Bánh mì xíu mại"', price: 70, unlock: 'banh_mi_xiu_mai' },
+  { id: 'sach_bun_moc', name: 'Sách "Bún mọc"', price: 90, unlock: 'bun_moc' },
+  { id: 'sach_bun_rieu', name: 'Sách "Bún riêu"', price: 100, unlock: 'bun_rieu' },
+  { id: 'sach_bun_thit_nuong', name: 'Sách "Bún thịt nướng"', price: 100, unlock: 'bun_thit_nuong' },
+  { id: 'sach_ca_hap_nuoc_tuong_len_men', name: 'Sách "Cá hấp nước tương lên men"', price: 130, unlock: 'ca_hap_nuoc_tuong_len_men' },
+  { id: 'sach_che_ba_ba', name: 'Sách "Chè ba ba"', price: 60, unlock: 'che_ba_ba' },
+  { id: 'sach_nui_xao_bo', name: 'Sách "Nui xào bò"', price: 110, unlock: 'nui_xao_bo' },
+  { id: 'sach_pho_bo', name: 'Sách "Phở bò"', price: 140, unlock: 'pho_bo' },
+  { id: 'sach_pho_ga', name: 'Sách "Phở gà"', price: 120, unlock: 'pho_ga' }
 ];
 
 /* ===== KHÁCH ĐẶC BIỆT (mẫu) =====
