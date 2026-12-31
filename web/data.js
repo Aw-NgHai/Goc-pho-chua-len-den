@@ -348,7 +348,7 @@ const STORY = [
     n9: { who: '', text: 'Cô gật đầu thật khẽ. Quán yên, chỉ còn tiếng đèn lồng đung đưa ngoài hiên.', choices: [] } } },
 
   { id: 'sk_chiquan_5', title: 'Ngày nghỉ đầu tiên', guest: 'trac_chi_quan', time: 'service', when: [{ t: 'bond', v: 'trac_chi_quan', f: 4 }, { t: 'story', v: 'sk_chiquan_4' }], reward: {}, bgs: [], start: 'n1', nodes: {
-    n1: { who: '', text: 'Chiều nay Chỉ Quân vào quán tay không. Không áo blouse, không túi khám, chỉ một chiếc áo len mỏng màu be. {ten} suýt không nhận ra.', choices: [], next: 'n2' },
+    n1: { who: '', text: 'Chiều nay Chỉ Quân vào quán mà không mang gì của bác sĩ. Không áo blouse, không túi khám. Cô mặc một chiếc áo dài tay màu trắng thêu hoa văn xanh chàm, tay áo loe viền ren, quần short xanh đậm, vai đeo một chiếc túi da nâu. {ten} suýt không nhận ra.', choices: [], next: 'n2' },
     n2: { who: 'trac_chi_quan', expr: 'vui', text: 'Hôm nay chị nghỉ.', choices: [
       { text: 'Thật ạ? Lần đầu em thấy chị nghỉ!', next: 'n3', fx: { bondG: 'trac_chi_quan', bondN: 4 } },
       { text: 'Chị ngồi chỗ quen nhé, em mang ra.', next: 'n3', fx: { bondG: 'trac_chi_quan', bondN: 4 } }] },
