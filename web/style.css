@@ -673,3 +673,15 @@ input[type="text"], input[type="number"], select, textarea, .search, .namebox in
 .up-card .up-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.28); }
 .up-card .up-ph { aspect-ratio: 4 / 3; margin-bottom: 8px; }
 .up-card.locked .up-img, .up-card.locked .up-ph { filter: grayscale(.6) brightness(.8); }
+
+/* THANH CUỘN HỢP GIAO DIỆN GỖ */
+.tabs, .subtabs { scrollbar-gutter: auto; }
+*::-webkit-scrollbar { width: 10px; height: 8px; }
+*::-webkit-scrollbar-track { background: rgba(0,0,0,.18); border-radius: 8px; box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
+*::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e8c46a, #c99a3e); border-radius: 8px; border: 1px solid #6b4423; box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+*::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #f3d484, #d8a94a); }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-corner { background: transparent; }
+.tabs::-webkit-scrollbar { height: 6px; }
+.tabs::-webkit-scrollbar-track { margin: 0 10px; background: rgba(0,0,0,.28); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #c99a3e rgba(0,0,0,.25); } }
