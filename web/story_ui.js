@@ -32,7 +32,7 @@ function storyFormFrom(e) {
   order.forEach(k => { map[k] = nextKey(); });
   const nodes = order.map(k => {
     const n = flow.nodes[k];
-    return { key: map[k], who: n.who || '', expr: n.expr || '', bg: n.bg || '', text: n.text || '', next: n.next ? map[n.next] || '' : '',
+    return { key: map[k], who: n.who || '', expr: n.expr || '', bg: n.bg || '', cookR: n.cook || '', text: n.text || '', next: n.next ? map[n.next] || '' : '',
       choices: (n.choices || []).map(c => { const fx = c.fx || {};
         return { text: c.text || '', next: c.next ? map[c.next] || '' : '', mood: fx.mood || 0, money: fx.money || 0, rep: fx.rep || 0, unlock: fx.unlock || '', flag: fx.flag || '', bondG: fx.bondG || '', bondN: fx.bondN || 0 }; }) };
   });
@@ -40,7 +40,8 @@ function storyFormFrom(e) {
     bgs: (e.bgs || []).map(x => ({ id: x.id, name: x.name })), nodes, mem: Object.assign({}, e.memories || {}),
     reward: { recipes: (e.reward && e.reward.recipes || []).slice(), items: (e.reward && e.reward.items || []).slice(), mood: e.reward && e.reward.mood || 0, money: e.reward && e.reward.money || 0 } } };
 }
-const blankNode = who => ({ key: nextKey(), who: who || '', expr: '', bg: '', text: '', next: '', choices: [] });
+const blankNode = who => ({ key: nextKey(), who: who || '', expr: '', bg: '', cookR: '', text: '', next: '', choices: [] });
+const cookChoices = () => [Object.assign(blankChoice(), { text: 'Nấu tốt' }), Object.assign(blankChoice(), { text: 'Nấu dở' })];
 const blankChoice = () => ({ text: '', next: '', mood: 0, money: 0, rep: 0, unlock: '', flag: '', bondG: '', bondN: 0 });
 const newStoryForm = () => ({ type: 'story', isNew: true, d: { id: Workshop.uid('sk'), title: '', guest: '', time: 'any', when: [newCond('day')], bgs: [], mem: {}, nodes: [blankNode()], reward: { recipes: [], items: [], mood: 0, money: 0 } } });
 
@@ -125,7 +126,9 @@ function nodeEdit(d, n, i) {
   const whoSel = '<select data-en="' + i + '" data-enf="who">' + opt('', 'Lời kể (không có người nói)', n.who) + opt('nv', 'Nhân vật chính', n.who) + GUESTS.map(x => opt(x.id, x.name, n.who)).join('') + '</select>';
   const choices = n.choices.map((c, j) => {
     const id = i + '.' + j;
-    return '<div class="choice-edit" data-df="choices:' + i + '" data-di="' + j + '">' + dragHandle() + '<label>Lựa chọn của người chơi<input type="text" data-ec="' + id + '" data-ecf="text" value="' + esc(c.text) + '"></label>'
+    const head = n.cookR ? '<div class="choice-edit" data-cookrow="1"><h4>' + (j === 0 ? 'Khi nấu tốt' : 'Khi nấu dở') + '</h4>'
+      : '<div class="choice-edit" data-df="choices:' + i + '" data-di="' + j + '">' + dragHandle() + '<label>Lựa chọn của người chơi<input type="text" data-ec="' + id + '" data-ecf="text" value="' + esc(c.text) + '"></label>';
+    return head
       + '<label>Sau lựa chọn này<select data-ec="' + id + '" data-ecf="next">' + opt('', 'Kết thúc sự kiện', c.next) + others.map(x => opt(x.key, 'Sang ' + label(x.key).toLowerCase(), c.next)).join('') + '</select></label>'
       + '<div class="fxrow"><label>Chữa lành<input type="number" data-ec="' + id + '" data-ecf="mood" value="' + esc(c.mood) + '"></label>'
       + '<label>Tiền (' + U + ')<input type="number" data-ec="' + id + '" data-ecf="money" value="' + esc(c.money) + '"></label>'
@@ -134,16 +137,19 @@ function nodeEdit(d, n, i) {
       + '<div class="fxrow"><label>Tăng/giảm thân thiết với khách<select data-ec="' + id + '" data-ecf="bondG">' + opt('', 'Không đổi', c.bondG) + GUESTS.map(x => opt(x.id, x.name, c.bondG)).join('') + '</select></label>'
       + '<label>Số điểm (âm là giảm)<input type="number" data-ec="' + id + '" data-ecf="bondN" value="' + esc(c.bondN) + '"></label></div>'
       + '<label>Ghi nhớ lựa chọn này (tên ngắn, để làm điều kiện cho sự kiện sau, có thể bỏ trống)<input type="text" data-ec="' + id + '" data-ecf="flag" maxlength="30" value="' + esc(c.flag) + '"></label>'
-      + '<button class="btn small ghost" data-act="wsevchoicedel" data-i="' + i + '" data-j="' + j + '">Bỏ lựa chọn này</button></div>';
+      + (n.cookR ? '' : '<button class="btn small ghost" data-act="wsevchoicedel" data-i="' + i + '" data-j="' + j + '">Bỏ lựa chọn này</button>') + '</div>';
   }).join('');
+  const kindSel = '<label>Loại câu<select data-en="' + i + '" data-enf="cookR">' + opt('', 'Câu thoại thường', n.cookR) + RECIPES.map(r => opt(r.id, 'Cảnh nấu: ' + r.name, n.cookR)).join('') + '</select></label>'
+    + (n.cookR ? '<p class="empty2">Người chơi tự tay nấu món này (cắt, xào, hấp...) không tốn nguyên liệu và không ra phần bán. Nấu tốt đi theo đường thứ nhất, nấu dở đi theo đường thứ hai. Điểm tính là tốt khi trung bình các bước từ ' + Math.round(COOK_PASS * 100) + '% trở lên.</p>' : '');
   return '<div class="node-edit" data-df="nodes" data-di="' + i + '"><h3>' + dragHandle() + label(n.key) + (i === 0 ? ' (mở đầu)' : '') + '</h3>'
     + '<label>Ai nói' + whoSel + '</label>'
+    + kindSel
     + (gx.length ? '<label>Biểu cảm của khách khi nói câu này<select data-en="' + i + '" data-enf="expr">' + opt('', 'Ảnh mặc định', n.expr) + gx.map(x => opt(x.id, x.name, n.expr)).join('') + '</select></label>' : '')
     + (d.bgs.length ? '<label>Ảnh nền<select data-en="' + i + '" data-enf="bg">' + opt('', 'Không có ảnh nền', n.bg) + d.bgs.map(x => opt(x.id, x.name, n.bg)).join('') + '</select></label>' : '')
     + '<label>Lời thoại (gõ {ten} để chèn tên nhân vật, xuống dòng để tách đoạn)<textarea rows="3" data-en="' + i + '" data-enf="text">' + esc(n.text) + '</textarea></label>'
     + choices
-    + (n.choices.length ? '' : '<label>Sau câu này<select data-en="' + i + '" data-enf="next">' + opt('', 'Kết thúc sự kiện', n.next) + others.map(x => opt(x.key, 'Sang ' + label(x.key).toLowerCase(), n.next)).join('') + '</select></label>')
-    + '<div class="row"><button class="btn small" data-act="wsevchoiceadd" data-i="' + i + '">Thêm lựa chọn</button>' + (i > 0 ? '<button class="btn small ghost" data-act="wsevnodedel" data-i="' + i + '">Xóa câu này</button>' : '') + '</div></div>';
+    + (n.choices.length || n.cookR ? '' : '<label>Sau câu này<select data-en="' + i + '" data-enf="next">' + opt('', 'Kết thúc sự kiện', n.next) + others.map(x => opt(x.key, 'Sang ' + label(x.key).toLowerCase(), n.next)).join('') + '</select></label>')
+    + '<div class="row">' + (n.cookR ? '' : '<button class="btn small" data-act="wsevchoiceadd" data-i="' + i + '">Thêm lựa chọn</button>') + (i > 0 ? '<button class="btn small ghost" data-act="wsevnodedel" data-i="' + i + '">Xóa câu này</button>' : '') + '</div></div>';
 }
 
 /* các lối kết thúc của sự kiện đang sửa: câu cuối không có lựa chọn, hoặc lựa chọn kết thúc thẳng */
@@ -204,13 +210,14 @@ async function saveStoryForm() {
     const n = d.nodes[i], text = String(n.text || '').trim(), k = 'n' + (i + 1);
     if (!text) return toast('Câu số ' + (i + 1) + ' chưa có lời thoại.', true);
     const o = { who: n.who || '', text, choices: [] };
+    if (n.cookR && by(RECIPES, n.cookR) && n.choices.length === 2) o.cook = n.cookR;
     if (n.expr && gexp(n.who).includes(n.expr)) o.expr = n.expr;
     if (n.bg && bgIds.includes(n.bg)) o.bg = n.bg;
     if (!n.choices.length) { if (n.next && remap[n.next]) o.next = remap[n.next]; }
     for (let j = 0; j < n.choices.length; j++) {
       const c = n.choices[j], ct = String(c.text || '').trim();
-      if (!ct) return toast('Câu số ' + (i + 1) + ', lựa chọn ' + (j + 1) + ' chưa có chữ.', true);
-      const ch = { text: ct }; if (c.next && remap[c.next]) ch.next = remap[c.next];
+      if (!ct && !o.cook) return toast('Câu số ' + (i + 1) + ', lựa chọn ' + (j + 1) + ' chưa có chữ.', true);
+      const ch = { text: ct || (j === 0 ? 'Nấu tốt' : 'Nấu dở') }; if (c.next && remap[c.next]) ch.next = remap[c.next];
       const fx = {};
       if (+c.mood) fx.mood = Math.round(+c.mood); if (+c.money) fx.money = Math.round(+c.money); if (+c.rep) fx.rep = Math.round(+c.rep);
       if (c.unlock) fx.unlock = c.unlock;
@@ -275,7 +282,8 @@ document.addEventListener('change', e => {
   if (t.dataset.en !== undefined) {
     const n = d.nodes[+t.dataset.en], f = t.dataset.enf; n[f] = t.value;
     if (f === 'who') n.expr = '';
-    if (f === 'who' || f === 'next') render();
+    if (f === 'cookR') { if (t.value) { n.choices = cookChoices(); n.next = ''; } else n.choices = []; }
+    if (f === 'who' || f === 'next' || f === 'cookR') render();
     save(); return;
   }
   if (t.dataset.ec !== undefined) {

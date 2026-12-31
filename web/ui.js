@@ -279,8 +279,7 @@ function panelKitchen() {
     + (d.favored.includes(r.name) ? '<span class="tag ok">hôm nay được chuộng</span>' : '') + '</div>'
     + '<div class="row">' + needsHtml(r) + '</div>'
     + '<div class="row"><span class="tag">ra ' + PORTIONS_PER_BATCH + ' phần</span><span class="tag">bán ' + r.price + ' ' + U + '</span></div>'
-    + '<button class="btn ' + (Game.canCook(S, r.id) ? 'leaf' : 'dim') + '" data-act="cook" data-id="' + r.id + '">Nấu (' + cookSteps(r).length + ' bước)</button>'
-    + '<button class="btn small ghost" data-act="cookquick" data-id="' + r.id + '">Nấu nhanh</button></div>').join('');
+    + '<button class="btn ' + (Game.canCook(S, r.id) ? 'leaf' : 'dim') + '" data-act="cook" data-id="' + r.id + '">Nấu</button></div>').join('');
   const out = RECIPES.filter(r => S.known.includes(r.id) && !r.seasons.includes(se.id));
   return '<section class="panel"><h2>Bếp</h2>'
     + '<p class="lead">Thực đơn hôm nay theo mùa ' + se.name + ', trời ' + wName(S.weather).toLowerCase() + ', ' + S.temp + '°C. Món nấu hôm nay phải bán trong tối nay, để qua đêm sẽ bỏ.</p>'
@@ -418,7 +417,9 @@ function modal() {
     const paras = String(T(node.text || '')).split(/\n+/).filter(Boolean).map(t => '<p>' + esc(t) + '</p>').join('');
     const head = g ? '<div class="speaker">' + pic(guestPic(g, node.expr), g.name) + '<h2>' + esc(g.name) + '</h2></div>'
       : who === 'nv' ? '<h2 class="ev-who">' + esc(S.name || DEFAULT_NAME) + '</h2>' : '<h2 class="ev-title">' + esc(T(e.title)) + '</h2>';
-    const ch = (node.choices || []).length
+    const ch = node.cook && by(RECIPES, node.cook)
+      ? '<p class="empty2">Cảnh nấu: ' + esc(by(RECIPES, node.cook).name) + '.</p><button class="btn coral big" data-act="evcook">Bắt đầu nấu ' + esc(by(RECIPES, node.cook).name) + '</button>'
+      : (node.choices || []).length
       ? node.choices.map((c, i) => '<button class="btn choice" data-act="evchoice" data-i="' + i + '">' + esc(T(c.text)) + '</button>').join('')
       : '<button class="btn coral big" data-act="evnext">Tiếp tục</button>';
     body = (bg ? '<img class="ev-bg" src="' + esc(bg) + '" alt="">' : '') + head + paras + ch;
@@ -576,6 +577,7 @@ const handlers = {
     if (c.fx) m.picks.push(c.fx);
     evGo(m, e, c.next, m.node + '-c' + (+d.i + 1));
   },
+  evcook: () => { const m = UI.modal, e = by(STORY, m.id), node = Game.evFlow(e).nodes[m.node]; if (node && node.cook) cookOpen(node.cook, true); },
   evnext: () => { const m = UI.modal, e = by(STORY, m.id); evGo(m, e, Game.evFlow(e).nodes[m.node].next, m.node); },
   evok: () => { UI.modal = UI.modal && UI.modal.ending ? { type: 'ending' } : null; },
   closemodal: () => { UI.modal = null; },

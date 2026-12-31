@@ -3,11 +3,12 @@
    Màn nấu là lớp phủ riêng (#cookov) nằm ngoài khung vẽ chính, nên không bị vẽ lại khi game render. */
 const cookSteps = r => (Array.isArray(r.cook) && r.cook.length ? r.cook : COOK_DEFAULT).filter(x => COOK_ACTS[x.a]);
 const cookVerdict = s => (s >= 0.9 ? 'Tuyệt' : s >= 0.7 ? 'Tốt' : s >= 0.35 ? 'Tạm được' : 'Hỏng');
-const COOK = { id: null, i: 0, res: [], raf: 0, key: null };
+const COOK = { id: null, i: 0, res: [], raf: 0, key: null, ev: false };
 
-function cookOpen(id) {
-  const chk = Game.cookCheck(S, id); if (chk) return result(chk);
-  Object.assign(COOK, { id, i: 0, res: [] }); cookStep();
+/* ev = true: cảnh nấu trong sự kiện (không tốn nguyên liệu, không ra phần, kết quả rẽ nhánh cốt truyện) */
+function cookOpen(id, ev) {
+  if (!ev) { const chk = Game.cookCheck(S, id); if (chk) return result(chk); }
+  Object.assign(COOK, { id, i: 0, res: [], ev: !!ev }); cookStep();
 }
 function cookClose() {
   cancelAnimationFrame(COOK.raf); COOK.raf = 0;
@@ -30,8 +31,8 @@ function cookStep() {
   const el = cookShell('<h2>' + esc(r.name) + '</h2><div class="cook-steps">' + done + '</div>'
     + '<p class="cook-act"><b>' + esc(act.n) + '</b>: ' + esc(st.t) + '</p><p class="empty2">' + tip + '</p>'
     + '<div class="cook-stage"><div class="cook-track"><div class="cook-zone" id="cz"></div><div class="cook-mark" id="cm"></div></div><div class="cook-info" id="ci"></div></div>'
-    + '<button class="btn coral big" id="cb">' + btn + ' (Space)</button><button class="btn ghost small" id="cx">Hủy, không nấu</button>');
-  el.querySelector('#cx').onclick = cookClose;
+    + '<button class="btn coral big" id="cb">' + btn + ' (Space)</button>' + (COOK.ev ? '' : '<button class="btn ghost small" id="cx">Hủy, không nấu</button>'));
+  if (el.querySelector('#cx')) el.querySelector('#cx').onclick = cookClose;
   const zone = el.querySelector('#cz'), mark = el.querySelector('#cm'), info = el.querySelector('#ci'), button = el.querySelector('#cb');
   const finish = sc => { cancelAnimationFrame(COOK.raf); COOK.res.push(sc); Snd.play(sc >= 0.7 ? 'coin' : sc >= 0.35 ? 'click' : 'bad'); button.disabled = true;
     info.innerHTML = '<b class="cv v' + (sc >= 0.9 ? 3 : sc >= 0.7 ? 2 : sc >= 0.35 ? 1 : 0) + '">' + cookVerdict(sc) + '</b>'; setTimeout(() => { COOK.i++; if (COOK.id) cookStep(); }, 700); };
@@ -58,7 +59,26 @@ function cookStep() {
     press(() => { const p = (performance.now() - t0) / 1000 / secs, d = Math.abs(p - c); finish(d <= z / 4 ? 1 : d <= z / 2 ? 0.75 : d <= z ? 0.4 : 0.1); });
   }
 }
+function cookEndEvent(r) {
+  const res = COOK.res.slice(), avg = res.reduce((a, b) => a + b, 0) / (res.length || 1), bad = res.filter(x => x < 0.35).length;
+  const flop = bad >= 2 || avg < 0.4, pass = !flop && avg >= COOK_PASS;
+  cancelAnimationFrame(COOK.raf); if (COOK.key) { document.removeEventListener('keydown', COOK.key); COOK.key = null; }
+  const src = flop ? imgFor('recipe:' + r.id + '__hong') : imgFor('recipe:' + r.id, r.img);
+  cookShell('<h2>' + esc(r.name) + '</h2>' + (src ? '<img class="' + D_IMG + '" src="' + esc(src) + '" alt="">' : '<div class="ph big">' + (flop ? 'Chỗ cho ảnh món hỏng<br>' : 'Chỗ cho ảnh<br>') + esc(r.name) + '</div>')
+    + '<p class="cook-act"><span class="tag ' + (pass ? 'ok' : 'no') + '">' + (flop ? 'Món dở' : pass ? 'Nấu tốt' : 'Nấu chưa tới') + '</span> ' + res.map(x => '<span class="tag">' + cookVerdict(x) + '</span>').join(' ') + '</p>'
+    + '<button class="btn coral big" id="cd">Tiếp tục</button>');
+  document.getElementById('cd').onclick = () => {
+    const m = UI.modal, e = m && by(STORY, m.id), node = e && Game.evFlow(e).nodes[m.node];
+    cookClose();
+    if (node && node.cook && node.choices && node.choices.length === 2) {
+      const idx = pass ? 0 : 1, c = node.choices[idx]; if (c.fx) m.picks.push(c.fx);
+      evGo(m, e, c.next, m.node + '-c' + (idx + 1));
+    }
+    save(); render();
+  };
+}
 function cookEnd(r) {
+  if (COOK.ev) return cookEndEvent(r);
   const out = tutResult('cook', Game.cook(S, COOK.id, { res: COOK.res })), res = COOK.res.slice();
   save(); const inf = out || {};
   cancelAnimationFrame(COOK.raf);
@@ -77,6 +97,6 @@ function cookResultFill(r, res) {
     + '<p>' + esc(S.lastCook ? S.lastCook.msg : '') + '</p>';
 }
 const COOK_HANDLERS = {
-  cook: d => { cookOpen(d.id); },
+  cook: d => tutResult('cook', Game.cook(S, d.id)),
   cookquick: d => tutResult('cook', Game.cook(S, d.id))
 };

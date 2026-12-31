@@ -111,6 +111,7 @@ const COOK_ACTS = {
   nuong: { n: 'Nướng', g: 'heat', zone: 0.18, secs: 3.6 },
   tron:  { n: 'Trộn, bày', g: 'prep' }
 };
+const COOK_PASS = 0.6;   // điểm trung bình các bước từ mức này trở lên tính là nấu tốt (cảnh nấu trong sự kiện)
 const COOK_DEFAULT = [{ a: 'cat', t: 'Sơ chế nguyên liệu' }, { a: 'xao', t: 'Nấu món trên bếp' }, { a: 'tron', t: 'Bày ra đĩa' }];
 const CARE = { flopPct: 40,  fertCost: 3, priceUp: 15, tiers: ['Thường', 'Ngon', 'Tuyệt hảo'], stages: ['Hạt', 'Nảy mầm', 'Đang lớn', 'Chín'] };
 const POND_DESC = 'Cái ao sau nhà, nước phẳng và có tôm cá. Ngồi thả cần là cách nghỉ ngơi bà hay dùng.';

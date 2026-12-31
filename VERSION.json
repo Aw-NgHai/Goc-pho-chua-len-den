@@ -1,4 +1,4 @@
 {
- "version": "2026.12.31-4",
- "notes": "Nấu ăn có thao tác thật: mỗi món gồm các bước cắt, xào, hấp, luộc, nướng, trộn, mỗi bước một thao tác nhỏ. Làm tốt thì món ngon hơn, làm dở thì món hỏng bán giá rẻ. Có nút Nấu nhanh, sửa các bước trong Xưởng."
+ "version": "2026.12.31-5",
+ "notes": "Nấu thao tác chỉ còn trong sự kiện: thêm loại câu Cảnh nấu trong Xưởng (nấu tốt hay dở rẽ hai nhánh, có thưởng và ghi nhớ). Tab Bếp chỉ còn nút Nấu nhanh."
 }
