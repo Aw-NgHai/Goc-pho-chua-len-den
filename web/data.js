@@ -144,7 +144,7 @@ const BOOKS = [
 const GUESTS = [
   { id: 'khach_la', name: 'Khách lạ (mẫu)', desc: 'Một vị khách lớn tuổi, ăn nói nhẹ nhàng, biết công thức mì hoành thánh của nhà. Đây là khách mẫu, bạn sẽ thay bằng khách do bạn vẽ.', img: null, exprs: [] },
   { id: 'trac_chi_quan', file: 'trac_chi_quan', name: 'Trác Chỉ Quân', alias: '', age: '28 tuổi', job: 'Bác sĩ', desc: 'Trác Chỉ Quân là một nữ bác sĩ ở Quan Châu. Cô ghé tiệm dần dần rồi thành khách quen của Ngữ Ninh.', img: null, exprs: [{ id: 'binh_thuong', name: 'Bình thường' }, { id: 'buon', name: 'Buồn' }, { id: 'vui', name: 'Vui' }, { id: 'ngac_nhien', name: 'Ngạc nhiên' }, { id: 'ngai_ngung', name: 'Ngại ngùng' }] },
-  { id: 'nguyen_dinh_anh_thi', file: 'nguyen_dinh_anh_thi', name: 'Nguyễn Đình Anh Thi', alias: '', age: '16 tuổi', desc: 'Nguyễn Đình Anh Thi, 16 tuổi, sống gần căn nhà cũ của bà. Cô bé tò mò về người mới dọn về và hay sang xem Ngữ Ninh nấu ăn.', img: null, exprs: [] }
+  { id: 'nguyen_dinh_anh_thi', file: 'nguyen_dinh_anh_thi', name: 'Nguyễn Đình Anh Thi', alias: '', age: '16 tuổi', desc: 'Nguyễn Đình Anh Thi, 16 tuổi, sống gần căn nhà cũ của bà. Cô bé tò mò về người mới dọn về và hay sang xem Ngữ Ninh nấu ăn.', img: null, exprs: [{ id: 'binh_thuong', name: 'Bình thường' }, { id: 'buon', name: 'Buồn' }, { id: 'vui', name: 'Vui' }, { id: 'ngac_nhien', name: 'Ngạc nhiên' }, { id: 'gian', name: 'Giận' }, { id: 'ngai_ngung', name: 'Ngại ngùng' }] }
 ];
 
 /* ===== NÂNG CẤP QUÁN =====
@@ -305,5 +305,112 @@ const STORY = [
       { text: 'Em rất vui vì chị cho em biết.', next: 'n10', fx: { bondG: 'trac_chi_quan', bondN: 6, mood: 10 } },
       { text: 'Chị tin em thế ạ?', next: 'n9', fx: { bondG: 'trac_chi_quan', bondN: 6, mood: 10 } }] },
     n9: { who: 'trac_chi_quan', expr: 'vui', text: 'Chị không biết nữa. Nhưng muốn chỉ cho em.', choices: [], next: 'n10' },
-    n10: { who: '', text: 'Đèn đường lần lượt sáng lên. Hai người ngồi im, và không ai thấy cần phải nói gì.', choices: [] } } }
+    n10: { who: '', text: 'Đèn đường lần lượt sáng lên. Hai người ngồi im, và không ai thấy cần phải nói gì.', choices: [] } } },
+
+  /* ===== Nguyễn Đình Anh Thi: 5 sự kiện theo 5 mức thân thiết (thêm 2026-12-31) =====
+     Sự kiện 2 có hai biến thể (a: đã hứa giữ kín ở sự kiện 1, b: chưa hứa). Mẹ và bạn thân chỉ xuất hiện qua lời kể. */
+  { id: 'sk_anhthi_1', title: 'Cô bé ngoài rào', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'day', v: 3 }, { t: 'served', v: 2 }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Chiều muộn, {ten} đang nấu ở gian trước nhà thì thấy một chiếc cặp thò ra sau hàng rào. Một cô bé mặc đồng phục đang kiễng chân nhìn vào.', choices: [], next: 'n2' },
+    n2: { who: 'nguyen_dinh_anh_thi', expr: 'ngac_nhien', text: 'A! Em... em chỉ đi ngang qua thôi ạ!', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Cô bé nói vậy, nhưng mắt vẫn không rời nồi nước đang sôi.', choices: [], next: 'n4' },
+    n4: { who: 'nv', text: 'Em muốn vào xem không? Đứng ngoài đó mỏi chân lắm.', choices: [], next: 'n5' },
+    n5: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Dạ... em vào được ạ?', choices: [], next: 'n6' },
+    n6: { who: '', text: 'Cô bé chui qua cổng, đặt cặp xuống cạnh bếp, ngồi lên chiếc ghế đẩu. Cô bé nhìn {ten} đảo chảo như xem một màn ảo thuật.', choices: [], next: 'n7' },
+    n7: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Chị ơi... lẽ ra giờ này em phải ở lớp học thêm. Chị đừng nói với mẹ em nhé?', choices: [
+      { text: 'Chị hứa. Nhưng em nhớ về nhà đúng giờ nhé.', next: 'n8a', fx: { flag: 'at_hua_kin', bondG: 'nguyen_dinh_anh_thi', bondN: 4 } },
+      { text: 'Chị không hứa được. Nhưng chị cũng sẽ không tự đi kể.', next: 'n8b', fx: { flag: 'at_khong_hua', bondG: 'nguyen_dinh_anh_thi', bondN: 2 } }] },
+    n8a: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Chị là nhất!', choices: [], next: 'n9' },
+    n8b: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: '...Vậy cũng được.', choices: [], next: 'n9' },
+    n9: { who: '', text: 'Cô bé ngồi đến khi nồi nước cạn quá nửa, rồi giật mình nhìn trời, chộp cặp chạy biến. Chiếc ghế đẩu còn ấm.', choices: [], next: 'n10' },
+    n10: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Em là Anh Thi! Mai em lại sang nha chị!', choices: [] } } },
+
+  { id: 'sk_anhthi_2a', title: 'Bài kiểm tra', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 1 }, { t: 'story', v: 'sk_anhthi_1', f: 'at_hua_kin' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Anh Thi ghé quán sau giờ học, lần này không nhìn quanh nữa. Cô bé đặt cặp xuống rồi ngồi thẳng vào chiếc ghế đẩu quen.', choices: [], next: 'n2' },
+    n2: { who: 'nguyen_dinh_anh_thi', expr: 'binh_thuong', text: 'Chị, hôm nay em không trốn đâu nhé. Em chỉ... chưa muốn về nhà sớm.', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Từ trong cặp, một tờ giấy kiểm tra lòi ra một góc. Điểm đỏ chói. Cô bé vội nhét nó vào lại.', choices: [], next: 'n4' },
+    n4: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Chị hồi 16 tuổi có hay bị điểm thấp không?', choices: [
+      { text: 'Có chứ. Có hôm chị còn giấu bài như em.', next: 'n5a', fx: { flag: 'at_ke_that', bondG: 'nguyen_dinh_anh_thi', bondN: 3, mood: 3 } },
+      { text: 'Điểm không nói hết được em đâu.', next: 'n5b', fx: { flag: 'at_dong_vien', bondG: 'nguyen_dinh_anh_thi', bondN: 2 } }] },
+    n5a: { who: 'nguyen_dinh_anh_thi', expr: 'ngac_nhien', text: 'Thật ạ? Chị mà cũng...?', choices: [], next: 'n6' },
+    n5b: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Ừ... nhưng mẹ em không nghĩ vậy.', choices: [], next: 'n6' },
+    n6: { who: '', text: 'Ngoài cổng vọng vào tiếng một người phụ nữ gọi với: "Anh Thi! Con có ở bên đó không?" Cô bé cứng người, nhìn {ten} van lơn.', choices: [
+      { text: '(Ra cổng) Dạ cô, em ấy sang xem cháu nấu thôi ạ. Cháu đưa em về ngay.', next: 'n7a', fx: { flag: 'at_che_cho', bondG: 'nguyen_dinh_anh_thi', bondN: 3 } },
+      { text: '(Khẽ) Em ra nói với mẹ đi. Chị đi cùng em.', next: 'n7b', fx: { flag: 'at_cung_ra', bondG: 'nguyen_dinh_anh_thi', bondN: 4, mood: 3 } }] },
+    n7a: { who: '', text: '{ten} đứng giữa cổng, giọng nhẹ nhàng như chuyện chẳng có gì. Người mẹ nhìn con gái rồi thở dài: "Về ăn cơm." Anh Thi làm mặt xấu với {ten}, rồi chạy theo.', choices: [], next: 'n8' },
+    n7b: { who: '', text: 'Hai người ra cổng. Anh Thi nói lí nhí vài câu. Người mẹ im lặng một lúc lâu, rồi chỉ nói: "Về nhà rồi nói." Bà không to tiếng.', choices: [], next: 'n8' },
+    n8: { who: '', text: 'Trước khi đi, Anh Thi ngoái lại, mỉm cười gượng. Trên ghế đẩu, cô bé để quên một cây bút.', choices: [] } } },
+
+  { id: 'sk_anhthi_2b', title: 'Bài kiểm tra', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 1 }, { t: 'story', v: 'sk_anhthi_1', f: 'at_khong_hua' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Anh Thi ghé quán sau giờ học. Cô bé đứng ở cửa lưỡng lự một lúc rồi mới bước vào, ôm khư khư chiếc cặp.', choices: [], next: 'n2' },
+    n2: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Chị... chị chưa kể gì với mẹ em đúng không?', choices: [], next: 'n2b' },
+    n2b: { who: 'nv', text: 'Chưa. Chị nói rồi mà.', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Từ trong cặp, một tờ giấy kiểm tra lòi ra một góc. Điểm đỏ chói. Cô bé vội nhét nó vào lại.', choices: [], next: 'n4' },
+    n4: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Chị hồi 16 tuổi có hay bị điểm thấp không?', choices: [
+      { text: 'Có chứ. Có hôm chị còn giấu bài như em.', next: 'n5a', fx: { flag: 'at_ke_that', bondG: 'nguyen_dinh_anh_thi', bondN: 3, mood: 3 } },
+      { text: 'Điểm không nói hết được em đâu.', next: 'n5b', fx: { flag: 'at_dong_vien', bondG: 'nguyen_dinh_anh_thi', bondN: 2 } }] },
+    n5a: { who: 'nguyen_dinh_anh_thi', expr: 'ngac_nhien', text: 'Thật ạ? Chị mà cũng...?', choices: [], next: 'n6' },
+    n5b: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Ừ... nhưng mẹ em không nghĩ vậy.', choices: [], next: 'n6' },
+    n6: { who: '', text: 'Ngoài cổng vọng vào tiếng một người phụ nữ gọi với: "Anh Thi! Con có ở bên đó không?" Cô bé cứng người, nhìn {ten} van lơn.', choices: [
+      { text: '(Ra cổng) Dạ cô, em ấy sang xem cháu nấu thôi ạ. Cháu đưa em về ngay.', next: 'n7a', fx: { flag: 'at_che_cho', bondG: 'nguyen_dinh_anh_thi', bondN: 3 } },
+      { text: '(Khẽ) Em ra nói với mẹ đi. Chị đi cùng em.', next: 'n7b', fx: { flag: 'at_cung_ra', bondG: 'nguyen_dinh_anh_thi', bondN: 4, mood: 3 } }] },
+    n7a: { who: '', text: '{ten} đứng giữa cổng, giọng nhẹ nhàng như chuyện chẳng có gì. Người mẹ nhìn con gái rồi thở dài: "Về ăn cơm." Anh Thi làm mặt xấu với {ten}, rồi chạy theo.', choices: [], next: 'n8' },
+    n7b: { who: '', text: 'Hai người ra cổng. Anh Thi nói lí nhí vài câu. Người mẹ im lặng một lúc lâu, rồi chỉ nói: "Về nhà rồi nói." Bà không to tiếng.', choices: [], next: 'n8' },
+    n8: { who: '', text: 'Trước khi đi, Anh Thi ngoái lại, mỉm cười gượng. Trên ghế đẩu, cô bé để quên một cây bút.', choices: [] } } },
+
+  { id: 'sk_anhthi_3', title: 'Bạn thân giận nhau', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 2 }, { t: 'story', v: 'sk_anhthi_1' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Chiều nay Anh Thi không chạy vào như mọi hôm. Cô bé đi chậm, mắt đỏ hoe, cặp kéo lê trên đất.', choices: [], next: 'n2' },
+    n2: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Chị ơi... em ngồi đây một chút được không? Em chưa muốn về.', choices: [], next: 'n3' },
+    n3: { who: '', text: '{ten} đặt trước mặt cô bé một ly nước ấm. Cô bé không uống, chỉ xoay xoay cái ly.', choices: [
+      { text: '(Ngồi xuống cạnh, không hỏi gì.)', next: 'n4a', fx: { flag: 'at_ngoi_im', bondG: 'nguyen_dinh_anh_thi', bondN: 4, mood: 3 } },
+      { text: 'Có chuyện gì với bạn em à?', next: 'n4b', fx: { flag: 'at_hoi_chuyen', bondG: 'nguyen_dinh_anh_thi', bondN: 3 } }] },
+    n4a: { who: '', text: 'Một lúc lâu sau, cô bé tự lên tiếng.', choices: [], next: 'n5' },
+    n4b: { who: 'nguyen_dinh_anh_thi', expr: 'ngai_ngung', text: 'Sao chị biết...?', choices: [], next: 'n5' },
+    n5: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Bạn thân em giận em rồi. Bạn ấy tưởng em nói xấu bạn ấy với cả lớp.', choices: [], next: 'n6' },
+    n6: { who: 'nguyen_dinh_anh_thi', expr: 'gian', text: 'Em nhắn trong nhóm: "Cậu ấy khó hiểu quá." Là em nói cái bài toán! Nhưng bạn ấy tưởng em nói bạn ấy.', choices: [], next: 'n7' },
+    n7: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Giờ bạn ấy chặn em rồi. Em phải làm sao hả chị?', choices: [
+      { text: 'Viết một tin nhắn giải thích thật, rồi gửi đi.', next: 'n8a', fx: { flag: 'at_viet_tin', bondG: 'nguyen_dinh_anh_thi', bondN: 4, mood: 4 } },
+      { text: 'Mai em gặp bạn ấy nói trực tiếp thì sao?', next: 'n8b', fx: { flag: 'at_gap_truc_tiep', bondG: 'nguyen_dinh_anh_thi', bondN: 4, mood: 4 } }] },
+    n8a: { who: '', text: 'Hai chị em ngồi nặn từng câu. Xóa đi viết lại ba lần. Cuối cùng tin nhắn chỉ còn ba câu ngắn.', choices: [], next: 'n9' },
+    n8b: { who: '', text: 'Cô bé ngẫm nghĩ rất lâu, rồi gật mạnh: "Mai em sẽ chờ bạn ấy trước cổng trường."', choices: [], next: 'n9' },
+    n9: { who: 'nguyen_dinh_anh_thi', expr: 'binh_thuong', text: 'Cảm ơn chị. Chị không bảo em "chuyện nhỏ thôi mà".', choices: [], next: 'n10' },
+    n10: { who: '', text: 'Cô bé uống hết ly nước ấm, rồi mới chịu về.', choices: [] } } },
+
+  { id: 'sk_anhthi_4', title: 'Chưa biết mình muốn gì', guest: 'nguyen_dinh_anh_thi', time: 'end', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 3 }, { t: 'story', v: 'sk_anhthi_1' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Quán đã tắt bớt đèn. Ngoài cổng vang lên tiếng bước chân gấp, rồi Anh Thi lao vào, tóc rối, mắt đỏ.', choices: [], next: 'n2' },
+    n2: { who: 'nguyen_dinh_anh_thi', expr: 'gian', text: 'Em không về nhà đâu! Mẹ bắt em đăng ký ngành mẹ chọn. Em nói không thích thì mẹ bảo em còn nhỏ, biết gì!', choices: [], next: 'n3' },
+    n3: { who: '', text: 'Cô bé thả người xuống ghế, vai run lên. {ten} lặng lẽ đặt một bát cơm nóng trước mặt.', choices: [
+      { text: '(Để em ăn, không hỏi gì cho đến khi em bớt giận.)', next: 'n4a', fx: { flag: 'at_cho_nguoi', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 4 } },
+      { text: 'Ăn đi đã. Ăn xong chị nghe em nói.', next: 'n4b', fx: { flag: 'at_an_roi_noi', bondG: 'nguyen_dinh_anh_thi', bondN: 4, mood: 3 } }] },
+    n4a: { who: '', text: 'Cô bé ăn nhanh rồi chậm dần. Đến thìa cuối, nước mắt rơi vào bát. {ten} vẫn không nói gì.', choices: [], next: 'n5' },
+    n4b: { who: '', text: 'Cô bé ăn xong, đặt đũa xuống, và lần này giọng đã bớt gắt.', choices: [], next: 'n5' },
+    n5: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Em nghe người ta nói chị bỏ việc ở thành phố về đây. Chị có sợ không?', choices: [], next: 'n6' },
+    n6: { who: 'nv', text: 'Sợ chứ. Đêm nào chị cũng nghĩ mình đã sai.', choices: [], next: 'n7' },
+    n7: { who: 'nguyen_dinh_anh_thi', expr: 'ngac_nhien', text: 'Chị mà cũng vậy ạ?', choices: [], next: 'n8' },
+    n8: { who: 'nv', text: 'Chị không biết lựa chọn nào đúng đâu. Chị chỉ biết em nên được thử.', choices: [
+      { text: 'Em cứ thử nói với mẹ điều em thật sự muốn.', next: 'n9a', fx: { flag: 'at_khuyen_thu', bondG: 'nguyen_dinh_anh_thi', bondN: 3 } },
+      { text: 'Đừng bỏ qua cảm giác của mẹ, cũng đừng bỏ qua cảm giác của em.', next: 'n9b', fx: { flag: 'at_giu_ca_hai', bondG: 'nguyen_dinh_anh_thi', bondN: 3 } }] },
+    n9a: { who: 'nguyen_dinh_anh_thi', expr: 'binh_thuong', text: '...Chị không bảo em phải làm gì. Nhưng em thấy dễ thở hơn.', choices: [], next: 'n10' },
+    n9b: { who: 'nguyen_dinh_anh_thi', expr: 'buon', text: 'Em sợ làm mẹ buồn. Nhưng em cũng sợ làm mình buồn.', choices: [], next: 'n10' },
+    n10: { who: '', text: 'Cánh cổng bật mở. Người mẹ đứng đó thở dốc, áo khoác khoác lệch. Bà nhìn con gái đang ngồi ăn cơm giữa quán, rồi dịu hẳn đi.', choices: [], next: 'n11' },
+    n11: { who: '', text: 'Bà chỉ nói: "Cô cảm ơn cháu." Rồi nắm tay con gái. Anh Thi ngoái lại: "Mai em lại sang nhé chị."', choices: [] } } },
+
+  { id: 'sk_anhthi_5', title: 'Món đầu tiên của Anh Thi', guest: 'nguyen_dinh_anh_thi', time: 'service', when: [{ t: 'bond', v: 'nguyen_dinh_anh_thi', f: 4 }, { t: 'story', v: 'sk_anhthi_1' }], reward: {}, bgs: [], start: 'n1', nodes: {
+    n1: { who: '', text: 'Chiều nay Anh Thi đến sớm hơn thường lệ, tay ôm một túi nguyên liệu, mắt sáng rực.', choices: [], next: 'n2' },
+    n2: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Chị ơi, cho em nấu một món cho quán nhé! Em nghĩ ra rồi!', choices: [
+      { text: 'Được chứ. Bếp hôm nay là của em.', next: 'n3', fx: { flag: 'at_giao_bep', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 5 } },
+      { text: 'Để chị đứng cạnh nhìn em nấu nhé.', next: 'n3', fx: { flag: 'at_dung_canh', bondG: 'nguyen_dinh_anh_thi', bondN: 5, mood: 5 } }] },
+    n3: { who: '', text: 'Cô bé xắn tay áo, tay hơi run lúc cầm dao. {ten} chỉ đứng đó, không sửa lấy một lần.', choices: [], next: 'n4' },
+    n4: { who: '', text: 'Hơi nóng bốc lên. Mùi thơm lan ra tận con ngõ.', choices: [], next: 'n5' },
+    n5: { who: '', text: 'Cửa quán bật mở. Một cô bạn mặc đồng phục đứng ngập ngừng ngoài ngưỡng. Anh Thi cứng đờ cái muôi.', choices: [], next: 'n6' },
+    n6: { who: 'nguyen_dinh_anh_thi', expr: 'ngac_nhien', text: '...Cậu đến đây làm gì?', choices: [], next: 'n7' },
+    n7: { who: '', text: 'Cô bạn đứng đó, hai tay nắm quai cặp. "Mình hiểu nhầm cậu rồi. Cho mình ăn thử món cậu nấu được không?"', choices: [], next: 'n8' },
+    n8: { who: '', text: 'Anh Thi bật cười, mắt long lanh, bê ra một bát nhỏ còn bốc khói.', choices: [], next: 'n9' },
+    n9: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Món này em nghĩ ra từ hôm cãi nhau với mẹ. Em chưa đặt tên được.', choices: [], next: 'n10' },
+    n10: { who: '', text: 'Người mẹ đứng ngoài cổng từ lúc nào, không nói gì, chỉ nhìn con gái đứng giữa bếp với cái muôi trong tay.', choices: [
+      { text: 'Ở đây có chỗ cho cả cô nữa. Mời cô vào ăn thử ạ.', next: 'n11a', fx: { flag: 'at_moi_me', bondG: 'nguyen_dinh_anh_thi', bondN: 6, mood: 10 } },
+      { text: '(Nhìn Anh Thi, để em tự quyết có mời mẹ hay không.)', next: 'n11b', fx: { flag: 'at_de_tu_moi', bondG: 'nguyen_dinh_anh_thi', bondN: 6, mood: 10 } }] },
+    n11a: { who: '', text: '{ten} mở cửa cho bà vào. Anh Thi hơi ngượng, rồi cũng kéo ghế ra.', choices: [], next: 'n12' },
+    n11b: { who: 'nguyen_dinh_anh_thi', expr: 'vui', text: 'Mẹ! Mẹ vào ăn thử món con nấu đi!', choices: [], next: 'n12' },
+    n12: { who: '', text: 'Người mẹ ngồi xuống bên cạnh cô bạn của con gái. Bà nếm thử, rất lâu không nói gì, rồi khẽ gật đầu.', choices: [], next: 'n13' },
+    n13: { who: '', text: 'Hôm đó, ba người ăn chung một bàn ở góc quán. Anh Thi vẫn chưa biết sau này mình muốn làm gì. Nhưng hôm nay, cô bé biết mình đã nấu được một món cho người khác ăn.', choices: [] } } }
 ];
