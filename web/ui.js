@@ -1,7 +1,7 @@
 'use strict';
 /* ===== GIAO DIỆN ===== */
 let S = null;                       // trạng thái game
-const UI = { tab: 'house', modal: null, toast: null, speed: 1, form: null, exportText: '', nameDraft: DEFAULT_CHAR_NAME, codex: 'recipe', wsq: '', jv: 'day', jshow: 14, jopen: {}, stockTab: 'all', stockQ: '', stockHave: false };
+const UI = { tab: 'house', modal: null, toast: null, speed: 1, form: null, exportText: '', nameDraft: '', codex: 'recipe', wsq: '', jv: 'day', jshow: 14, jopen: {}, stockTab: 'all', stockQ: '', stockHave: false };
 const SAVE_KEY = 'goc-pho-save-v1', OLD_SAVE_KEY = 'quan-chau-save-v2';
 /* {ten} trong văn bản = tên nhân vật do người chơi đặt */
 const T = s => String(s).replace(/\{ten\}/g, (typeof S !== 'undefined' && S && S.name) || DEFAULT_NAME);
@@ -406,7 +406,7 @@ function modal() {
       + '<p class="empty">Bản thử: đơn vị tiền và thời lượng mùa đều là tạm.</p>'
       + '<button class="btn coral big" data-act="closemodal">Bắt đầu</button>';
   } else if (m.type === 'name') {
-    body = '<h2>' + esc(GAME_TITLE) + '</h2><p>Cô gái 25 tuổi trở về căn nhà cũ của bà. Tên gốc của cô là ' + esc(DEFAULT_CHAR_NAME) + ', bạn có thể giữ hoặc đổi.</p>'
+    body = '<h2>' + esc(GAME_TITLE) + '</h2><p>Cô gái 25 tuổi trở về căn nhà cũ của bà. Hãy đặt tên cho cô.</p>'
       + '<label class="namebox">Tên nhân vật<input id="nameinput" type="text" maxlength="20" value="' + esc(UI.nameDraft) + '" autocomplete="off" placeholder="Nhập tên, tối đa 20 ký tự"></label>'
       + '<p class="empty">Nhân vật chính là một cô gái. Tên được đặt một lần và dùng cho cả câu chuyện.</p><button class="btn coral big" data-act="setname">Bắt đầu</button>';
   } else if (m.type === 'update') {
@@ -591,7 +591,7 @@ const handlers = {
     const m = UI.modal; UI.nameDraft = '';
     UI.modal = null; S.introSeen = true;   /* phần mở đầu do sự kiện "Mở đầu" (đầu ngày 1) đảm nhiệm */
   },
-  resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = { type: 'name' }; }
+  resetyes: () => { clearTimeout(simTimer); S = Game.newState(); S.introSeen = true; UI.tab = 'house'; UI.nameDraft = ''; UI.modal = { type: 'name' }; }
 };
 Object.assign(handlers, COOK_HANDLERS, CHORE_HANDLERS, TUT_HANDLERS, ALBUM_HANDLERS, WS_HANDLERS, DETAIL_HANDLERS, CODEX_HANDLERS, JOURNAL_HANDLERS, STOCK_HANDLERS, UPDATE_HANDLERS);
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('evlog')) UI.evlogOpen = e.target.open; }, true);
@@ -617,7 +617,7 @@ function start(data) {
   S.introSeen = true;
   render(); save(); simLoop();
   /* chưa có tên thì hiện màn đặt tên (điền sẵn tên gốc); sự kiện Mở đầu xảy ra sau khi đặt tên */
-  if (!S.name) { UI.nameDraft = DEFAULT_CHAR_NAME; UI.modal = { type: 'name' }; render(); }
+  if (!S.name) { UI.nameDraft = ''; UI.modal = { type: 'name' }; render(); }
   Workshop.connect().then(changed => { if (changed) { Game.migrate(S); Workshop.syncState(S); save(); render(); } if (updFile()) updCheck(true); }).catch(() => {});
 }
 const hot = window.claude && window.claude.hot;

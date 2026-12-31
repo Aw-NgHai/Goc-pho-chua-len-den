@@ -31,7 +31,6 @@ const PHASES = [
 ];
 
 const GAME_TITLE = 'Góc Phố Chưa Lên Đèn';
-const DEFAULT_CHAR_NAME = 'Chu Ngữ Ninh';   // tên gốc, điền sẵn ở ô đặt tên lúc bắt đầu, người chơi giữ hoặc đổi
 const DEFAULT_NAME = '{ten}';   // chỉ dùng để hiện thử khi chưa có tên
 
 const SEASONS = [
